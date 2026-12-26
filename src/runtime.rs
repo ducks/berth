@@ -308,12 +308,21 @@ fn serve(
     listener: UnixListener,
     manifest: &Manifest,
     versions: Vec<String>,
+    scoped: bool,
 ) -> Result<()> {
     listener.set_nonblocking(true)?;
     let mut controller = crate::fault::Controller::default();
     let mut links = Links::new();
     let mut previews = preview::Children::new();
     loop {
+        if scoped {
+            let input = io::stdin();
+            let mut pipe = [PollFd::new(input.as_fd(), PollFlags::POLLHUP)];
+            if poll(&mut pipe, 0u16)? != 0 {
+                freenet::stop(nodes, Duration::from_secs(5))?;
+                return Ok(());
+            }
+        }
         reap(nodes, &mut previews)?;
         let mut fds = [PollFd::new(listener.as_fd(), PollFlags::POLLIN)];
         // wait_timeout installs a SIGCHLD handler. A node crash or an
@@ -462,8 +471,8 @@ pub fn worker(probe: bool) -> Result<()> {
         // EOF or a broken pipe before acknowledgement rolls back startup.
         let mut ack = [0];
         io::stdin().read_exact(&mut ack)?;
-        ensure!(ack == [1], "startup cancelled");
-        serve(&mut nodes, listener, &manifest, versions)
+        ensure!(matches!(ack, [1] | [2]), "startup cancelled");
+        serve(&mut nodes, listener, &manifest, versions, ack == [2])
     })();
     if outcome.is_err() {
         freenet::stop(&mut nodes, Duration::from_secs(5))?;
@@ -609,6 +618,47 @@ pub fn down(seconds: u64, volumes: bool, path: &Path) -> Result<Status> {
     inspect()
 }
 pub fn up(m: &Manifest, seconds: u64, restart: bool, index: Option<u8>) -> Result<Status> {
+    start(m, seconds, restart, index, None)
+}
+
+// A scenario owns the write end until shutdown. Even SIGKILL of the
+// runner closes this pipe, so a disposable supervisor cannot detach.
+#[derive(Default)]
+pub(crate) struct Trial(Option<(std::process::Child, std::process::ChildStdin)>);
+impl Trial {
+    pub fn launch(&mut self, m: &Manifest) -> Result<Status> {
+        start(m, 90, false, None, Some(self))
+    }
+    pub fn finish(&mut self) -> Result<()> {
+        use wait_timeout::ChildExt;
+        if let Some((mut child, input)) = self.0.take() {
+            let stopped = stop(8);
+            drop(input);
+            let exit = child
+                .wait_timeout(Duration::from_secs(15))?
+                .context("trial supervisor still exiting")?;
+            stopped?;
+            ensure!(
+                exit.success() && !state::active()?,
+                "trial shutdown failed: {exit}"
+            );
+        }
+        Ok(())
+    }
+}
+impl Drop for Trial {
+    fn drop(&mut self) {
+        let _ = self.finish();
+    }
+}
+
+fn start(
+    m: &Manifest,
+    seconds: u64,
+    restart: bool,
+    index: Option<u8>,
+    mut trial: Option<&mut Trial>,
+) -> Result<Status> {
     let old = state::load()?;
     if let Some(ref prev) = old {
         ensure!(
@@ -648,6 +698,7 @@ pub fn up(m: &Manifest, seconds: u64, restart: bool, index: Option<u8>) -> Resul
     // Small isolated rings can stall after relay rejection even with
     // responsive APIs. Reserve one fresh bootstrap within a long deadline.
     let first = if seconds >= 40 { seconds / 2 } else { seconds };
+    let mut launch = |log: &Path, budget| spawn(log, budget, trial.as_deref_mut());
     match launch(log, first) {
         Err(e)
             if (e
@@ -670,7 +721,7 @@ pub fn up(m: &Manifest, seconds: u64, restart: bool, index: Option<u8>) -> Resul
         result => result,
     }
 }
-fn launch(log: &Path, seconds: u64) -> Result<Status> {
+fn spawn(log: &Path, seconds: u64, trial: Option<&mut Trial>) -> Result<Status> {
     let mut proc = namespace("__supervise")?
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -691,7 +742,12 @@ fn launch(log: &Path, seconds: u64) -> Result<Status> {
     let mut s: Status = serde_json::from_str(&line)?;
     let stream = UnixStream::connect(state::SOCKET)?;
     s.supervisor_pid = Some(getsockopt(&stream, PeerCredentials)?.pid());
-    input.write_all(&[1])?;
+    if let Some(owner) = trial {
+        input.write_all(&[2])?;
+        owner.0 = Some((proc, input));
+    } else {
+        input.write_all(&[1])?;
+    }
     Ok(s)
 }
 

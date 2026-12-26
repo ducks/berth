@@ -106,3 +106,7 @@ measure-top: release ## Compare a minute without and with the dashboard
 .PHONY: test-faults
 test-faults: release ## Require real peer UDP faults, crash, isolation and recovery
 	timeout -k 40s 300s python3 -E tests/integration/faults.py
+
+.PHONY: test-scenarios
+test-scenarios: release fixture ## Run real disposable scenarios, assertions and interruption tests
+	timeout -k 40s 600s python3 -E tests/integration/scenarios.py

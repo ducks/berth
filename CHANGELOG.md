@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Run isolated TOML scenarios with berth test. Verify peer recovery and contract state, and export JSON or JUnit reports. See docs/scenarios.md.
 * Inject scoped UDP partitions, delay and loss, inspect kernel counters, heal traffic and crash managed nodes. See docs/faults.md.
 
 ## 20261226.3.0 · 2026-12-26 UTC · Milestones 2.5 and 3

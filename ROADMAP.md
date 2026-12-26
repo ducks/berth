@@ -41,10 +41,10 @@ Traffic metrics, persistent monitoring and lifecycle controls stay out of scope.
 Partition peer traffic, inject latency or packet loss, crash a peer and
 verify recovery. See docs/faults.md.
 
-## 4 · Declarative integration testing
+## 4 · Declarative integration testing (checkout)
 
 Versioned scenarios, convergence, publisher disappearance, application
-invariants, CI reports and a reusable Rust testkit.
+invariants, CI reports and a reusable Rust testkit. See docs/scenarios.md.
 
 ## 4.5 · Snapshots and reproduction
 

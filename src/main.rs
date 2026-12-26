@@ -78,6 +78,16 @@ impl From<Injection> for berth::fault::Fault {
 }
 #[derive(Subcommand)]
 enum Cmd {
+    /// Run a declarative scenario in a disposable private network
+    Test {
+        scenario: PathBuf,
+        /// Validate all steps without starting any processes
+        #[arg(long, conflicts_with = "junit")]
+        check: bool,
+        /// Emit a JUnit XML suite on stdout
+        #[arg(long, conflicts_with = "json")]
+        junit: bool,
+    },
     /// Inject a failure into this private network. May disrupt writes.
     Fault {
         #[command(subcommand)]
@@ -258,6 +268,50 @@ fn run(cli: Cli) -> Result<()> {
     let cwd = env::current_dir()?;
     let json = cli.json;
     match cli.command {
+        Cmd::Test {
+            scenario,
+            check,
+            junit,
+        } => {
+            let path = config::discover(&cwd, cli.file.as_deref())?;
+            let (plan, lab) = berth::testkit::Scenario::load(&scenario, &path)?;
+            if check {
+                println!(
+                    "{}",
+                    if json {
+                        r#"{"valid":true}"#
+                    } else {
+                        "Valid scenario"
+                    }
+                );
+                return Ok(());
+            }
+            let cancelled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+            for signal in [nix::libc::SIGINT, nix::libc::SIGTERM] {
+                signal_hook::flag::register(signal, cancelled.clone())?;
+            }
+            let tmp = tempfile::Builder::new().prefix("berth-trial-").tempdir()?;
+            env::set_current_dir(tmp.path())?;
+            let report = plan.execute(&lab, &cancelled);
+            env::set_current_dir(cwd)?;
+            tmp.close().context("remove scenario directory")?;
+            let report = report?;
+            if json {
+                println!("{}", serde_json::to_string(&report)?);
+            } else if junit {
+                println!("{}", report.junit());
+            } else {
+                println!("{} · {} nodes", report.scenario, report.configured_nodes);
+                for step in &report.steps {
+                    println!(
+                        "{:>2} {:<11} {:<7} {:>6}ms  {}",
+                        step.index, step.action, step.status, step.duration_ms, step.detail
+                    );
+                }
+            }
+            ensure!(report.passed, "scenario {} failed", report.scenario);
+            return Ok(());
+        }
         Cmd::Top { once, ascii, theme } => {
             let path = config::discover(&cwd, cli.file.as_deref()).map_err(|_| {
                 anyhow::anyhow!("no berth.toml found. Run berth init or specify --file")
