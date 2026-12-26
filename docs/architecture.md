@@ -179,3 +179,14 @@ a private directory with a content inventory. state.json records the paired
 runtime versions on launch. src/testkit stages scenario inputs and reuses
 the disposable supervisor for replay. See docs/snapshots.md and
 docs/decisions/0012-cold-snapshots.md.
+
+## Offline project creation
+
+The CLI selects an entry in src/templates.rs and validates a plan with
+the existing manifest rules. The catalog defines supported names for
+shell completion, discovery and doctor checks. New writes fixed relative
+paths to a temporary sibling and uses Linux no-replace rename to publish
+the complete tree. A destination appearing after planning wins the race.
+Generated applications use ordinary build approvals and require review
+again after changes to scripts, contract manifests or lockfiles. Creation
+never allocates lab state. See docs/templates.md.

@@ -9,5 +9,6 @@ mod preview;
 pub mod runtime;
 pub mod snapshot;
 pub mod state;
+pub mod templates;
 pub mod testkit;
 pub mod top;

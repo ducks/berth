@@ -1,0 +1,10 @@
+schema_version = 1
+[project]
+name = "counter"
+
+[network]
+nodes = 3
+
+[applications.counter]
+build = ["python3", "build.py"]
+watch = ["build.py", "contract/Cargo.toml", "contract/Cargo.lock", "contract/src", "initial.bin", "parameters.bin"]

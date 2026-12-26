@@ -1,5 +1,8 @@
 # First network
 
+For a guided start from the Milestone 5 checkout, run nix develop and then
+berth new. See docs/templates.md for the four built-in projects.
+
 Use a local x86_64 Linux machine with Nix. On installations where flakes
 are disabled, set the following for this shell before running Nix.
 

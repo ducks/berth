@@ -285,3 +285,106 @@ fn protected_snapshot_destinations() {
     assert!(!root.join("empty").exists());
     assert!(!root.join(".berth/nodes").exists());
 }
+
+#[test]
+fn every_starter_is_complete_offline() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    let catalog: serde_json::Value =
+        serde_json::from_str(&call(root, &["templates", "--json"], true)).unwrap();
+    let entries = catalog["templates"].as_array().unwrap();
+    assert_eq!(entries.len(), 4);
+    for t in entries {
+        let id = t["id"].as_str().unwrap();
+        let path = root.join(id);
+        let mut args = vec!["new", id, "--template", id, "--json", "--dry-run"];
+        let mut plan: serde_json::Value = serde_json::from_str(&call(root, &args, true)).unwrap();
+        assert_eq!(plan["created"], false);
+        assert!(!path.exists());
+        args.pop();
+        let made: serde_json::Value = serde_json::from_str(&call(root, &args, true)).unwrap();
+        plan["created"] = true.into();
+        assert_eq!(plan, made);
+        assert_eq!(made["nodes"], t["default_nodes"]);
+        for file in made["files"].as_array().unwrap() {
+            let p = path.join(file.as_str().unwrap());
+            assert!(p.is_file() && !p.is_symlink());
+        }
+        call(&path, &["validate"], true);
+        assert!(!path.join(".berth").exists());
+        assert!(
+            fs::read_to_string(path.join(".gitignore"))
+                .unwrap()
+                .contains(".berth/")
+        );
+        if id == "recovery" {
+            call(&path, &["test", "recovery.toml", "--check"], true);
+        }
+        if matches!(id, "guestbook" | "counter") {
+            assert!(call(&path, &["build"], false).contains("unapproved"));
+            assert!(path.join("contract/Cargo.lock").is_file());
+            let m = berth::config::Manifest::load(&path.join("berth.toml")).unwrap();
+            assert!(m.applications[id].review.contains(&"build.py".into()));
+            for input in &m.applications[id].watch {
+                assert!(path.join(input).exists());
+            }
+        }
+    }
+}
+
+#[test]
+fn creation_refuses_conflicts_and_unsafe_input() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    for args in [
+        &["new", "bad", "--template", "alien"][..],
+        &["new", "bad", "--nodes", "17"],
+        &["new", "bad", "--name", ".."],
+        &["new", "bad", "--template", "counter", "--nodes", "2"],
+        &["new", "bad", "--file", "different"],
+        &["new", "--json"],
+        &["new", ".git"],
+    ] {
+        call(root, args, false);
+    }
+    assert_eq!(fs::read_dir(root).unwrap().count(), 0);
+    call(root, &["new", "Lab One", "--nodes", "2"], true);
+    let m = berth::config::Manifest::load(&root.join("Lab One/berth.toml")).unwrap();
+    assert_eq!(m.project.name, "lab-one");
+    assert_eq!(m.network.nodes, 2);
+    symlink(root.join("nowhere"), root.join("link")).unwrap();
+    call(root, &["new", "link"], false);
+    assert!(!root.join("nowhere").exists());
+    let plan = berth::templates::lookup("guestbook")
+        .unwrap()
+        .plan(&root.join("race"), None, None)
+        .unwrap();
+    fs::create_dir(root.join("race")).unwrap();
+    assert!(plan.create().is_err());
+    assert_eq!(fs::read_dir(root.join("race")).unwrap().count(), 0);
+    call(root, &["new", "race"], false);
+    assert_eq!(fs::read_dir(root).unwrap().count(), 3);
+}
+
+#[test]
+fn template_doctor_reports_missing_executables() {
+    let tmp = tempdir().unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_berth"))
+        .current_dir(tmp.path())
+        .env_clear()
+        .env("PATH", "/missing")
+        .args(["doctor", "--json", "--template", "guestbook"])
+        .output()
+        .unwrap();
+    let checks: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert!(!result.status.success());
+    for tool in ["cargo", "rustc", "node", "python3"] {
+        assert!(
+            checks["checks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|c| c["name"] == tool && c["ok"] == false)
+        );
+    }
+}

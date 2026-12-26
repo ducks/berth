@@ -15,6 +15,7 @@ jobs:
       - run: nix develop -c make test-faults
       - run: nix develop -c make test-scenarios
       - run: nix develop -c make test-snapshots
+      - run: nix develop -c make test-templates
   guestbook:
     name: Real private contracts, preview and lab Firefox
     runs-on: ubuntu-22.04
