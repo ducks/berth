@@ -39,7 +39,62 @@ fn index(s: &str) -> Result<u8, String> {
         .ok_or("expected node-N".into())
 }
 #[derive(Subcommand)]
+enum Injection {
+    /// Block peer UDP between this group and its complement.
+    Partition {
+        #[arg(long,value_delimiter=',',value_parser=index,required=true)]
+        group: Vec<u8>,
+    },
+    /// Delay peer UDP in both directions.
+    Delay {
+        #[arg(long,value_parser=index)]
+        node: u8,
+        #[arg(long)]
+        ms: u16,
+    },
+    /// Drop a percentage of peer UDP in both directions.
+    Loss {
+        #[arg(long,value_parser=index)]
+        node: u8,
+        #[arg(long)]
+        percent: u8,
+    },
+    /// Abruptly kill a managed node. Recover with restart --node.
+    Crash {
+        #[arg(long,value_parser=index)]
+        node: u8,
+    },
+}
+impl From<Injection> for berth::fault::Fault {
+    fn from(i: Injection) -> Self {
+        use berth::fault::Traffic;
+        Self::Apply(match i {
+            Injection::Partition { group } => Traffic::Partition { group },
+            Injection::Delay { node, ms } => Traffic::Delay { node, ms },
+            Injection::Loss { node, percent } => Traffic::Loss { node, percent },
+            Injection::Crash { node } => return Self::Crash(node),
+        })
+    }
+}
+#[derive(Subcommand)]
 enum Cmd {
+    /// Run a declarative scenario in a disposable private network
+    Test {
+        scenario: PathBuf,
+        /// Validate all steps without starting any processes
+        #[arg(long, conflicts_with = "junit")]
+        check: bool,
+        /// Emit a JUnit XML suite on stdout
+        #[arg(long, conflicts_with = "json")]
+        junit: bool,
+    },
+    /// Inject a failure into this private network. May disrupt writes.
+    Fault {
+        #[command(subcommand)]
+        action: Injection,
+    },
+    /// Remove the active traffic fault. Check reconnection with peers.
+    Heal,
     /// Observe this lab without changing its lifecycle. JSON implies --once.
     Top {
         /// Print one snapshot without terminal controls.
@@ -176,6 +231,9 @@ fn print_status(s: Status, json: bool) -> Result<()> {
         return Ok(());
     }
     writeln!(std::io::stdout(), "{}", s.status)?;
+    if let Some(ref fault) = s.fault {
+        writeln!(std::io::stdout(), "Traffic: {fault}")?
+    }
     if let Some(pid) = s.supervisor_pid {
         writeln!(
             std::io::stdout(),
@@ -210,6 +268,50 @@ fn run(cli: Cli) -> Result<()> {
     let cwd = env::current_dir()?;
     let json = cli.json;
     match cli.command {
+        Cmd::Test {
+            scenario,
+            check,
+            junit,
+        } => {
+            let path = config::discover(&cwd, cli.file.as_deref())?;
+            let (plan, lab) = berth::testkit::Scenario::load(&scenario, &path)?;
+            if check {
+                println!(
+                    "{}",
+                    if json {
+                        r#"{"valid":true}"#
+                    } else {
+                        "Valid scenario"
+                    }
+                );
+                return Ok(());
+            }
+            let cancelled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+            for signal in [nix::libc::SIGINT, nix::libc::SIGTERM] {
+                signal_hook::flag::register(signal, cancelled.clone())?;
+            }
+            let tmp = tempfile::Builder::new().prefix("berth-trial-").tempdir()?;
+            env::set_current_dir(tmp.path())?;
+            let report = plan.execute(&lab, &cancelled);
+            env::set_current_dir(cwd)?;
+            tmp.close().context("remove scenario directory")?;
+            let report = report?;
+            if json {
+                println!("{}", serde_json::to_string(&report)?);
+            } else if junit {
+                println!("{}", report.junit());
+            } else {
+                println!("{} · {} nodes", report.scenario, report.configured_nodes);
+                for step in &report.steps {
+                    println!(
+                        "{:>2} {:<11} {:<7} {:>6}ms  {}",
+                        step.index, step.action, step.status, step.duration_ms, step.detail
+                    );
+                }
+            }
+            ensure!(report.passed, "scenario {} failed", report.scenario);
+            return Ok(());
+        }
         Cmd::Top { once, ascii, theme } => {
             let path = config::discover(&cwd, cli.file.as_deref()).map_err(|_| {
                 anyhow::anyhow!("no berth.toml found. Run berth init or specify --file")
@@ -395,6 +497,14 @@ fn run(cli: Cli) -> Result<()> {
                 }
             }
             return Ok(());
+        }
+        Cmd::Heal => runtime::fault(berth::fault::Fault::Heal)?,
+        Cmd::Fault { action } => {
+            ensure!(
+                state::load()? == Some(Manifest::load(&path)?.network_only()),
+                "start a matching lab with berth up first"
+            );
+            runtime::fault(action.into())?
         }
         Cmd::Ps => runtime::inspect()?,
         Cmd::Stop { timeout } => runtime::stop(timeout)?,

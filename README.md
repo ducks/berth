@@ -9,6 +9,18 @@ without joining the public network.
 Run trusted tools inside the network with `berth exec`, inspect the peer
 graph and forward local development services. See https://berth.getmoist.dev/docs/ for the released workflow.
 
+## Test recovery · source checkout
+
+Run a five-node partition, verify kernel drops, heal the network and
+restart a crashed peer without touching your active lab.
+
+    nix develop
+    make release
+    target/release/berth --file examples/distributed/berth.toml test examples/distributed/recovery.toml
+
+Use --check to validate offline or --junit for CI. See docs/scenarios.md
+for contract assertions and docs/faults.md for interactive failures.
+
 ## Watch a running lab · 20261226.3.0
 
 In a second terminal in the project, run `berth top`. Press 2 to see who
@@ -153,6 +165,8 @@ isolation = "local"
 | Prepare | init, validate, config, schema, doctor |
 | Run | up, start (alias), restart, restart --node node-2 |
 | Inspect | ps, inspect, peers, top, top --once --json, topology --format dot, logs -f |
+| Exercise recovery | fault partition, fault delay, fault loss, fault crash, heal (docs/faults.md) |
+| Test a disposable lab | test SCENARIO [--check] [--json or --junit] |
 | Enter | exec -- sh, exec --node node-3 -- fdev query |
 | Relay an app | forward --port 8080, forward --list, forward --stop HOST_PORT |
 | End | stop, down, down --volumes |

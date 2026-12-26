@@ -74,6 +74,7 @@ fn digest(s: &str) -> bool {
 
 #[derive(Serialize, Default)]
 struct Snapshot {
+    fault: Option<crate::fault::Effect>,
     schema_version: u8,
     project: String,
     project_id: String,
@@ -267,6 +268,7 @@ impl Snapshot {
         }
     }
     fn network(&mut self, status: &runtime::Status) {
+        self.fault = status.fault.clone();
         let g = Graph::new(&status.nodes);
         self.connected = (!status.nodes.is_empty() && g.missing.is_empty()).then_some(g.connected);
         self.state = if g.connected { "running" } else { "degraded" };

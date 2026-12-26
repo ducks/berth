@@ -1,10 +1,12 @@
 pub mod access;
 pub mod apps;
 pub mod config;
+pub mod fault;
 pub mod freenet;
 pub mod graph;
 pub mod logs;
 mod preview;
 pub mod runtime;
 pub mod state;
+pub mod testkit;
 pub mod top;

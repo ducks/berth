@@ -1,6 +1,13 @@
 # Roadmap
 
-The first release focuses on local Linux networks. Future directions follow.
+## 0 · Foundation
+
+Feasibility research, upstream compatibility and isolation decisions.
+
+## 1 · Network lifecycle
+
+Declarative private networks, node ownership, connectivity verification
+and persistent state on Linux.
 
 ## 1.5 · Developer access (20261226.1.0)
 
@@ -29,16 +36,28 @@ See docs/reviews/milestone-3.md. A cheaper upstream diagnostics API and
 explicit application readiness evidence would enable richer views.
 Traffic metrics, persistent monitoring and lifecycle controls stay out of scope.
 
-## 4 · Distributed testing
+## 3.5 · Fault injection and recovery (checkout)
 
-Scenario manifests, partitions, delayed delivery, churn, failure injection,
-convergence, publisher disappearance, application invariants, CI reports
-and a reusable Rust testkit.
+Partition peer traffic, inject latency or packet loss, crash a peer and
+verify recovery. See docs/faults.md.
 
-## 5 · Portability
+## 4 · Declarative integration testing (checkout)
 
-Snapshots and restore, state import/export, shareable environments, project
-templates, reusable fixtures, additional runtimes and NixOS integration tests.
+Versioned scenarios, convergence, publisher disappearance, application
+invariants, CI reports and a reusable Rust testkit. See docs/scenarios.md.
+
+## 4.5 · Snapshots and reproduction
+
+Snapshots and restore, portable state, reproduction bundles and experiment replay.
+
+## 5 · Developer onboarding and templates
+
+Guided setup, application templates and reusable fixtures.
+
+## 6 · Performance benchmarking and compatibility
+
+Repeatable workload measurements, resource budgets, runtime compatibility
+matrices, additional backends and NixOS integration tests.
 
 ## Longer term
 

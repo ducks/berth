@@ -1,0 +1,44 @@
+schema_version = 1
+name = "publisher-disappearance"
+
+[[steps]]
+action = "put"
+node = 2
+contract = "counter"
+code = "target/wasm32-unknown-unknown/release/berth_counter.wasm"
+state_hex = "41"
+
+[[steps]]
+action = "converge"
+contract = "counter"
+nodes = [1, 3]
+expected_hex = "41"
+
+[[steps]]
+action = "update"
+contract = "counter"
+node = 2
+state_hex = "42"
+
+[[steps]]
+action = "converge"
+contract = "counter"
+nodes = [1, 3]
+expected_hex = "42"
+
+[[steps]]
+action = "crash"
+node = 2
+
+[[steps]]
+action = "converge"
+contract = "counter"
+nodes = [1, 3]
+expected_hex = "42"
+
+[[steps]]
+action = "restart"
+node = 2
+
+[[steps]]
+action = "connected"
