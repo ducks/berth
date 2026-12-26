@@ -43,9 +43,10 @@ This leaves berth.toml, .gitignore and small ownership/lock files. For
 a fresh checkout of an application that already includes berth.toml, skip
 init. To try the compiled examples run berth up from their directories.
 
-Without Nix, use Rust stable and cargo install --locked --path . plus the
+Without Nix, install the CLI with `cargo install freenet-berth --locked`.
+For a local checkout use `cargo install --locked --path .`. Install the
 x86_64 Linux musl freenet and fdev tarballs from
 https://github.com/freenet/freenet-core/releases/tag/v1.0.0 .
-Verify their hashes against flake.nix before extracting into a dedicated
+Verify their hashes against the release checksums before extracting into a dedicated
 bin directory on PATH. Install util-linux and iproute2. Never run Berth
 with sudo to work around namespace restrictions.
