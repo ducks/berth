@@ -9,6 +9,14 @@ without joining the public network.
 Run trusted tools inside the network with `berth exec`, inspect the peer
 graph and forward local development services. See https://berth.getmoist.dev/docs/ for the released workflow.
 
+## Preserve a lab · source checkout
+
+Stop the network and run `berth snapshot ../checkpoint`. Use
+`berth restore ../checkpoint` in a fresh project of the same size.
+Add `--bundle ../run` to berth test to preserve an experiment, then
+run `berth replay ../run` to repeat the steps on fresh peers.
+**Keep captures private. They include unencrypted keys.** See docs/snapshots.md.
+
 ## Test recovery · source checkout
 
 Run a five-node partition, verify kernel drops, heal the network and
@@ -167,6 +175,7 @@ isolation = "local"
 | Inspect | ps, inspect, peers, top, top --once --json, topology --format dot, logs -f |
 | Exercise recovery | fault partition, fault delay, fault loss, fault crash, heal (docs/faults.md) |
 | Test a disposable lab | test SCENARIO [--check] [--json or --junit] |
+| Preserve and reproduce | snapshot DIR, verify DIR, restore DIR, test SCENARIO --bundle DIR, replay DIR |
 | Enter | exec -- sh, exec --node node-3 -- fdev query |
 | Relay an app | forward --port 8080, forward --list, forward --stop HOST_PORT |
 | End | stop, down, down --volumes |

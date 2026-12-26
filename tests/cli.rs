@@ -218,3 +218,70 @@ fn passive_top_and_partial_json() {
     assert!(!call(d, &["top", "--json"], false).contains("CANARY"));
     assert!(call(d, &["completions", "nushell"], true).contains("berth top"));
 }
+
+#[test]
+fn offline_bundle_integrity_and_failure_report() {
+    use std::os::unix::fs::PermissionsExt;
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    call(root, &["init", "--name", "lab"], true);
+    fs::write(
+        root.join("trial.toml"),
+        "schema_version=1\nname='failed-start'\nsteps=[{action='connected'}]",
+    )
+    .unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_berth"))
+        .current_dir(root)
+        .env_clear()
+        .env("PATH", "/missing")
+        .env("TMPDIR", root)
+        .args(["test", "trial.toml", "--bundle", "saved", "--json"])
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["passed"], false);
+    let saved = root.join("saved");
+    assert_eq!(
+        saved.metadata().unwrap().permissions().mode() & 0o777,
+        0o700
+    );
+    assert_eq!(fs::read_to_string(saved.join(".gitignore")).unwrap(), "*\n");
+    assert!(!root.join(".berth").exists());
+    let info: serde_json::Value =
+        serde_json::from_str(&call(root, &["verify", "saved", "--json"], true)).unwrap();
+    assert_eq!(info["has_state"], false);
+    assert_eq!(info["scenario_passed"], false);
+    assert!(call(root, &["restore", "saved"], false).contains("stateful"));
+    assert!(
+        call(root, &["test", "trial.toml", "--bundle", "saved"], false).contains("already exists")
+    );
+    let index = saved.join("snapshot.json");
+    let original = fs::read(&index).unwrap();
+    let mut edited = info.clone();
+    edited["schema_version"] = 2.into();
+    fs::write(&index, edited.to_string()).unwrap();
+    assert!(call(root, &["verify", "saved"], false).contains("unsupported snapshot"));
+    fs::write(&index, original).unwrap();
+    let link = saved.join("link");
+    symlink(root.join("trial.toml"), &link).unwrap();
+    assert!(call(root, &["verify", "saved"], false).contains("unsafe file"));
+    fs::remove_file(&link).unwrap();
+    fs::hard_link(root.join("trial.toml"), &link).unwrap();
+    assert!(call(root, &["verify", "saved"], false).contains("unsafe file"));
+    fs::remove_file(link).unwrap();
+    fs::write(saved.join("scenario.toml"), "edited").unwrap();
+    assert!(call(root, &["verify", "saved"], false).contains("checksum"));
+    assert!(call(root, &["replay", "saved"], false).contains("checksum"));
+}
+
+#[test]
+fn protected_snapshot_destinations() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    call(root, &["init"], true);
+    assert!(call(root, &["snapshot", ".berth/nodes"], false).contains("outside"));
+    assert!(call(root, &["snapshot", "empty"], false).contains("launch state"));
+    assert!(!root.join("empty").exists());
+    assert!(!root.join(".berth/nodes").exists());
+}

@@ -163,7 +163,7 @@ impl Runner<'_> {
         })
     }
 
-    fn get(&self, node: u8, key: &str, expected: &[u8], end: Instant) -> Result<()> {
+    fn get(&self, node: u8, key: &str, end: Instant) -> Result<Vec<u8>> {
         let dir = tempfile::tempdir_in(state::ROOT)?;
         let out = dir.path().join("state");
         let response = self.call(
@@ -185,12 +185,7 @@ impl Runner<'_> {
                 .any(|l| l == format!("Contract {key}: {} bytes", data.len())),
             "unconfirmed GET on node-{node}"
         );
-        ensure!(
-            data == expected,
-            "node-{node} state mismatch (observed {} bytes)",
-            data.len()
-        );
-        Ok(())
+        Ok(data)
     }
 
     fn step(&mut self, step: &Step) -> Result<String> {
@@ -318,15 +313,27 @@ impl Runner<'_> {
             } => {
                 let key = self.keys.get(contract).context("unknown contract")?;
                 let expected = hex::decode(expected_hex)?;
-                self.eventually(|end| {
+                let mut mismatch = None;
+                let result = self.eventually(|end| {
                     for &node in nodes {
-                        self.get(node, key, &expected, end)?;
+                        let data = self.get(node, key, end)?;
+                        if data != expected {
+                            mismatch = Some((node, data.len()));
+                            anyhow::bail!("GET returned different bytes");
+                        }
                     }
                     Ok(format!(
                         "{contract}: {} bytes matched through nodes {nodes:?}",
                         expected.len()
                     ))
-                })
+                });
+                if let Some((node, len)) = mismatch {
+                    result.with_context(|| {
+                        format!("observed node-{node} state mismatch ({len} bytes)")
+                    })
+                } else {
+                    result
+                }
             }
             _ => unreachable!("traffic steps handled above"),
         }

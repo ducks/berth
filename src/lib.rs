@@ -7,6 +7,7 @@ pub mod graph;
 pub mod logs;
 mod preview;
 pub mod runtime;
+pub mod snapshot;
 pub mod state;
 pub mod testkit;
 pub mod top;

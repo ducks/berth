@@ -46,9 +46,10 @@ verify recovery. See docs/faults.md.
 Versioned scenarios, convergence, publisher disappearance, application
 invariants, CI reports and a reusable Rust testkit. See docs/scenarios.md.
 
-## 4.5 · Snapshots and reproduction
+## 4.5 · Snapshots and reproduction (checkout)
 
-Snapshots and restore, portable state, reproduction bundles and experiment replay.
+Stopped lab snapshots, verified restore, portable state, scenario bundles
+and fresh experiment replay. See docs/snapshots.md.
 
 ## 5 · Developer onboarding and templates
 

@@ -20,6 +20,8 @@ const STATE: &str = ".berth/state.json";
 struct Record {
     version: u32,
     manifest: Manifest,
+    #[serde(default)]
+    versions: Vec<String>,
 }
 pub fn private_dir(path: &Path) -> Result<()> {
     if !path.try_exists()? {
@@ -106,6 +108,17 @@ pub fn active() -> Result<bool> {
     }
 }
 pub fn load() -> Result<Option<Manifest>> {
+    Ok(record()?.map(|r| r.manifest))
+}
+pub(crate) fn versions() -> Result<Vec<String>> {
+    let r = record()?.context("missing lab state")?;
+    ensure!(
+        !r.versions.is_empty(),
+        "missing runtime history. Start and stop this lab with the current Berth before snapshotting"
+    );
+    Ok(r.versions)
+}
+fn record() -> Result<Option<Record>> {
     regular(Path::new(STATE))?;
     if !Path::new(STATE).try_exists()? {
         return Ok(None);
@@ -114,14 +127,15 @@ pub fn load() -> Result<Option<Manifest>> {
         .context("corrupt .berth/state.json. Stop the network and restore metadata from backup")?;
     ensure!(r.version == 1, "unsupported state version {}", r.version);
     r.manifest.validate()?;
-    Ok(Some(r.manifest))
+    Ok(Some(r))
 }
-pub fn save(m: &Manifest) -> Result<()> {
+pub fn save(m: &Manifest, versions: Vec<String>) -> Result<()> {
     let tmp = tempfile::NamedTempFile::new_in(ROOT)?;
     serde_json::to_writer(
         &tmp,
         &Record {
             version: 1,
+            versions,
             manifest: m.clone(),
         },
     )?;

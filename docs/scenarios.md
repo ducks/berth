@@ -112,3 +112,10 @@ next step or polling boundary. Even if the runner is killed, the scoped
 supervisor exits when it detects pipe closure after any active request.
 An uncatchable kill can leave the temporary directory. Confirm the lab
 is stopped with berth ps there before removing that directory.
+
+## Save a run
+
+Add --bundle NEW_DIRECTORY to retain the inputs, report and stopped
+volumes of a run, including failed assertions. Keep these private.
+Use berth replay NEW_DIRECTORY to rerun the experiment on fresh peers.
+See docs/snapshots.md for restore and security constraints.
