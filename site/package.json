@@ -1,0 +1,17 @@
+{
+  "name": "berth-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node verify.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/inter": "6.0.0",
+    "@fontsource-variable/jetbrains-mono": "6.0.0",
+    "@fontsource-variable/roboto-condensed": "6.0.0",
+    "playwright": "1.65.1",
+    "sharp": "0.35.6"
+  }
+}

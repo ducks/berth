@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 150">
+<path fill="none" stroke="#ff5d00" stroke-width="4" d="M120 28H380L475 122H25ZM250 28V122"/>
+<g fill="#07192b" stroke="#fff4df" stroke-width="3">
+<rect x="92" y="4" width="56" height="48"/><rect x="352" y="4" width="56" height="48"/><rect x="2" y="98" width="54" height="48"/><rect x="222" y="98" width="56" height="48"/><rect x="444" y="98" width="54" height="48"/></g>
+<g fill="#fff4df" font-family="monospace" font-size="23" font-weight="700" text-anchor="middle"><text x="120" y="36">01</text><text x="380" y="36">02</text><text x="29" y="130">03</text><text x="250" y="130">04</text><text x="471" y="130">05</text></g></svg>

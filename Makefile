@@ -54,3 +54,13 @@ dist: release ## Package CLI and checksum
 	mkdir -p dist
 	tar -czf dist/berth-x86_64-linux.tar.gz LICENSE -C target/release berth
 	cd dist && sha256sum berth-x86_64-linux.tar.gz > SHA256SUMS
+
+.PHONY: site-assets site-build site-dev site-test
+site-assets: ## Regenerate the two harbor cutouts from private originals
+	cd site && node extract.mjs
+site-build: ## Build the static site in site/dist
+	npm --prefix site run build
+site-dev: site-build ## Preview on loopback
+	python3 -m http.server 4173 --bind 127.0.0.1 --directory site/dist
+site-test: site-build ## Check the site and capture responsive proofs
+	npm --prefix site test

@@ -1,0 +1,62 @@
+  <div class="hero">
+    <div class="intro">
+      <div class="eyebrow">Freenet development toolkit</div>
+      <h1><span>Works on your</span> <span>computer<span class="period">.</span></span></h1>
+      <p>Spin up a local Freenet network with one command.</p>
+      <div class="actions">
+        <a class="primary" href="/docs/">Get started {{arrow}}</a>
+        <a href="{{repo}}">View on GitHub {{external}}</a>
+      </div>
+    </div>
+    <div class="harbor">
+      <noscript><picture><source media="(prefers-color-scheme: dark)" srcset="harbor-night.webp"><img src="harbor-day.webp" width="1200" height="580" alt="" fetchpriority="high"></picture></noscript>
+      <script>
+  const scene = new Image(1200,580)
+  scene.alt = ''
+  scene.fetchPriority = 'high'
+  scene.src = 'harbor-'+root.dataset.shift+'.webp'
+  document.currentScript.parentElement.append(scene)
+      </script>
+    </div>
+  </div>
+  <div class="panel terminal" role="group" aria-label="Illustrative CLI example">
+    <div class="bar">Terminal <span role="status"></span><button hidden data-copy="up" aria-label="Copy berth up">{{copy}}</button></div>
+    <div class="readout">
+      <div class="shell">
+        <div class="prompt"><b aria-hidden="true">$</b> <code id="up">berth up</code></div>
+        <div class="success">5 nodes started</div>
+        <div class="success">Private network ready</div>
+      </div>
+      <div class="diagram">{{peers}}</div>
+    </div>
+  </div>
+  <section id="docs">
+    <h2><span>01</span>How it works</h2>
+    <div class="steps">
+      <div><h3><code>berth init</code></h3><p>Create a <code>berth.toml</code> in your project. Commit it so teammates can start with the same network settings.</p></div>
+      <div><h3><code>berth up</code></h3><p>Start one gateway and its peers. Berth checks that the network is connected before returning your prompt.</p></div>
+      <div><h3><code>berth ps</code></h3><p>Inspect live connections and API ports. Read node logs with <code>berth logs</code>, then shut down with <code>berth down</code>.</p></div>
+    </div>
+    <p class="note">The terminal above illustrates a five-node startup. Run the commands in your own shell.</p>
+  </section>
+{{manifestSection}}
+  <section id="topology">
+    <h2><span>03</span>Network topology</h2>
+    <div class="split">
+      <div class="chart" role="group" aria-label="Example peer connections">
+        <svg viewBox="0 0 500 190" aria-hidden="true"><path data-pair="12" d="M120 34H380"/><path data-pair="13" d="M120 34 34 156"/><path data-pair="25" d="M380 34 466 156"/><path data-pair="34" d="M34 156H250"/><path data-pair="45" d="M250 156H466"/></svg>
+        <button disabled>01</button><button disabled>02</button><button disabled>03</button><button disabled>04</button><button disabled>05</button>
+      </div>
+      <div><h3>One gateway, four peers</h3>
+        <p>Node 01 is the first point of contact. Peers can reach each other through intermediate nodes. This example shows one possible layout.</p>
+        <p id="neighbors" aria-live="polite">01 connects to 02 and 03. Node 02 connects to 05. Node 04 connects to 03 and 05.</p>
+      </div>
+    </div>
+  </section>
+  <section id="next">
+    <h2><span>04</span>Explore Berth</h2>
+    <div class="split">
+      <div><h3><a href="/docs/">Documentation {{arrow}}</a></h3><p>Install Berth, start a network and look up CLI commands.</p></div>
+      <div><h3><a href="/roadmap/">Roadmap {{arrow}}</a></h3><p>See what ships today and what’s planned for application development.</p></div>
+    </div>
+  </section>

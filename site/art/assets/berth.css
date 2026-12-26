@@ -1,0 +1,5 @@
+:root{--paper:#fff4df;--ink:#031427;--accent:#f64c00;--line:#092039;--panel:#091b30;--on-panel:#fff5e1;--rule:#fff5e1;color-scheme:light}
+[data-shift=night]{--paper:#021122;--ink:#fff4dc;--accent:#ff6000;--line:#80b4ce;--panel:#000e1e;--rule:#80b4ce;color-scheme:dark}
+.harbor{display:block;width:100%;aspect-ratio:1200/580;overflow:hidden;position:relative;pointer-events:none}
+.harbor img{position:absolute;max-width:none;width:128%;height:auto;left:-28%;top:-15.86207%;clip-path:polygon(45.6% 9%,100% 9%,100% 65.6%,22% 65.6%,22% 56%,37% 56%,37% 46%,43.3% 46%,43.3% 39%,39% 39%,39% 33%,45.6% 30%)}
+[data-shift=night] .harbor img{clip-path:polygon(45.6% 9%,100% 9%,100% 65.6%,22% 65.6%,22% 56%,36% 56%,36% 46%,43.3% 46%,43.3% 39%,39% 39%,39% 33%,45.6% 30%)}

@@ -1,0 +1,53 @@
+name: Publish Berth site
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'examples/five-node/berth.toml'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --prefix site
+      - name: Supply licensed webfont
+        env:
+          WEBFONT: ${{ secrets.SHIPS_WHISTLE_BOLD_WOFF2 }}
+        run: |
+          test -n "$WEBFONT"
+          mkdir -p site/private
+          printf '%s' "$WEBFONT" | base64 --decode > site/private/ShipsWhistle-Bold.woff2
+          test -s site/private/ShipsWhistle-Bold.woff2
+      - run: make site-build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/dist
+          retention-days: 1
+      - uses: actions/deploy-pages@v4
+        id: deployment

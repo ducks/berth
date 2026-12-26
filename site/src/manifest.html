@@ -1,0 +1,15 @@
+  <section id="manifest">
+    <h2><span>02</span>The manifest</h2>
+    <div class="split">
+      <div class="panel">
+        <div class="bar">berth.toml <span role="status"></span><button hidden data-copy="toml" aria-label="Copy manifest">{{copy}}</button></div>
+        <pre><code id="toml">{{manifest}}</code></pre>
+      </div>
+      <dl>
+        <dt>Project</dt><dd>Schema 1 requires a name. Each project directory owns its own <code>.berth/</code> files, even if two names match.</dd>
+        <dt>Nodes</dt><dd>Choose 2–16 nodes, including the gateway. The default is five.</dd>
+        <dt>Persistence</dt><dd>Stop always keeps data. With persistence on, <code>down</code> also keeps node identities, contracts and logs.</dd>
+        <dt>Isolation</dt><dd>Each lab has a private Linux network namespace with only loopback and no external IP route. The host filesystem stays shared.</dd>
+      </dl>
+    </div>
+  </section>

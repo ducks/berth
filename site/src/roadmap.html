@@ -1,0 +1,36 @@
+  <div class="page-intro">
+    <div class="eyebrow">Project roadmap</div>
+    <h1>Roadmap<span class="period">.</span></h1>
+    <p>Berth starts with private networks. The next goal is to build and publish an application locally, then verify its state from another peer.</p>
+  </div>
+  <section>
+    <h2><span>01</span>Local networks</h2>
+    <div class="split">
+      <div><h3>Available now</h3><p>Describe a network in <code>berth.toml</code>. Start 2–16 real Freenet nodes, inspect their connections and restart individual peers without losing persistent data.</p></div>
+      <div><h3><a href="/docs/">Try the CLI {{arrow}}</a></h3><p>Use the quick start to create a five-node network on Linux.</p></div>
+    </div>
+  </section>
+  <section>
+    <h2><span>1.5</span>Developer access</h2>
+    <div class="split">
+      <div><h3>In development</h3><p>Run trusted commands inside a project with <code>berth exec</code>, query specific peers and export the observed network to Mermaid or Graphviz.</p></div>
+      <div><h3><a href="/docs/#access">Local forwarding {{arrow}}</a></h3><p>Open a selected development service on host loopback. Browser access to a Freenet web application still needs verification.</p></div>
+    </div>
+  </section>
+  <section>
+    <h2><span>02</span>Application lifecycle</h2>
+    <div class="steps">
+      <div><h3>Build</h3><p>Describe an application, order its dependencies and pin its inputs.</p></div>
+      <div><h3>Publish locally</h3><p>Publish a contract through a private peer and read its initial state through another.</p></div>
+      <div><h3>Iterate</h3><p>Verify browser permissions and application readiness before adding file watching and rebuilds.</p></div>
+    </div>
+  </section>
+  <section>
+    <h2>Longer term</h2>
+    <dl>
+      <dt>03 · Observability</dt><dd>Explore live topology, metrics, contracts and structured diagnostics.</dd>
+      <dt>04 · Distributed testing</dt><dd>Exercise partitions, delayed delivery and peer churn. Check convergence in CI.</dd>
+      <dt>05 · Portability</dt><dd>Restore snapshots, share environments and reuse project templates.</dd>
+    </dl>
+    <p class="note">Priorities can change. <a href="{{repo}}/blob/main/ROADMAP.md">View the published roadmap on GitHub {{external}}</a></p>
+  </section>
