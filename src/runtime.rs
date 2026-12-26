@@ -24,6 +24,8 @@ use std::{
 const TICK: Duration = Duration::from_millis(120);
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Status {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fault: Option<crate::fault::Effect>,
     pub status: String,
     pub supervisor_pid: Option<i32>,
     #[serde(default)]
@@ -43,11 +45,13 @@ impl Status {
             forwards: vec![],
             versions: vec![],
             supervisor_pid: None,
+            fault: None,
         }
     }
 }
 #[derive(Serialize, Deserialize)]
 enum Action {
+    Fault(crate::fault::Fault),
     Inspect,
     Stop,
     Restart(u8),
@@ -149,6 +153,7 @@ fn snapshot(nodes: &mut [Node], deadline: Instant) -> Result<Status> {
         forwards: vec![],
         versions: vec![],
         supervisor_pid: None,
+        fault: None,
     })
 }
 fn ready(nodes: &mut [Node], end: Instant, gateway: bool, starting: bool) -> Result<Status> {
@@ -180,7 +185,7 @@ fn ready(nodes: &mut [Node], end: Instant, gateway: bool, starting: bool) -> Res
 fn handle(nodes: &mut [Node], request: &Request) -> Result<Status> {
     let budget = Duration::from_secs(request.seconds.clamp(1, 3600));
     match request.action {
-        Action::Preview(_) | Action::Attach { .. } | Action::Unregister(_) => {
+        Action::Fault(_) | Action::Preview(_) | Action::Attach { .. } | Action::Unregister(_) => {
             bail!("invalid dispatch")
         }
         Action::Inspect => snapshot(nodes, Instant::now() + budget),
@@ -305,6 +310,7 @@ fn serve(
     versions: Vec<String>,
 ) -> Result<()> {
     listener.set_nonblocking(true)?;
+    let mut controller = crate::fault::Controller::default();
     let mut links = Links::new();
     let mut previews = preview::Children::new();
     loop {
@@ -358,6 +364,9 @@ fn serve(
             }
         }
         let reply = match &req.action {
+            Action::Fault(action) => controller
+                .apply(action, nodes)
+                .and_then(|_| snapshot(nodes, Instant::now() + Duration::from_secs(2))),
             Action::Preview(p) => {
                 let existing = previews.contains_key(&p.name);
                 preview::launch(&stream, p, &mut previews)
@@ -366,6 +375,7 @@ fn serve(
             _ => dispatch(nodes, manifest, &mut links, &req),
         }
         .map(|mut s| {
+            s.fault = controller.observe();
             s.previews = previews
                 .iter()
                 .map(|(n, (_, i))| (n.clone(), i.clone()))
@@ -553,6 +563,10 @@ fn rpc(action: Action, seconds: u64) -> Result<Status> {
         status.supervisor_pid = Some(pid);
     }
     Ok(status)
+}
+pub fn fault(action: crate::fault::Fault) -> Result<Status> {
+    rpc(Action::Fault(action), 12)
+        .context("fault request failed. Check berth ps and restart older supervisors")
 }
 pub fn inspect() -> Result<Status> {
     if state::active()? {

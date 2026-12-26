@@ -205,6 +205,14 @@ impl Node {
             started: Instant::now(),
         })
     }
+    pub(crate) fn crash(&mut self) -> Result<()> {
+        ensure!(self.alive()?, "node-{} already exited", self.index);
+        // Only PID 1 reaps this direct child. Its PID cannot be reused
+        // between try_wait and kill, even if it exits on its own.
+        self.child.kill()?;
+        self.child.wait()?;
+        Ok(())
+    }
     pub fn pid(&self) -> u32 {
         self.child.id()
     }
@@ -344,7 +352,7 @@ pub fn stop(nodes: &mut [Node], timeout: Duration) -> Result<()> {
     }
     Ok(())
 }
-fn program(name: &str) -> Result<Command> {
+pub(crate) fn program(name: &str) -> Result<Command> {
     let path = std::env::var_os("PATH").context("PATH is missing")?;
     let exe = std::env::split_paths(&path)
         .filter(|p| p.is_absolute())

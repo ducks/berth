@@ -39,7 +39,52 @@ fn index(s: &str) -> Result<u8, String> {
         .ok_or("expected node-N".into())
 }
 #[derive(Subcommand)]
+enum Injection {
+    /// Block peer UDP between this group and its complement.
+    Partition {
+        #[arg(long,value_delimiter=',',value_parser=index,required=true)]
+        group: Vec<u8>,
+    },
+    /// Delay peer UDP in both directions.
+    Delay {
+        #[arg(long,value_parser=index)]
+        node: u8,
+        #[arg(long)]
+        ms: u16,
+    },
+    /// Drop a percentage of peer UDP in both directions.
+    Loss {
+        #[arg(long,value_parser=index)]
+        node: u8,
+        #[arg(long)]
+        percent: u8,
+    },
+    /// Abruptly kill a managed node. Recover with restart --node.
+    Crash {
+        #[arg(long,value_parser=index)]
+        node: u8,
+    },
+}
+impl From<Injection> for berth::fault::Fault {
+    fn from(i: Injection) -> Self {
+        use berth::fault::Traffic;
+        Self::Apply(match i {
+            Injection::Partition { group } => Traffic::Partition { group },
+            Injection::Delay { node, ms } => Traffic::Delay { node, ms },
+            Injection::Loss { node, percent } => Traffic::Loss { node, percent },
+            Injection::Crash { node } => return Self::Crash(node),
+        })
+    }
+}
+#[derive(Subcommand)]
 enum Cmd {
+    /// Inject a failure into this private network. May disrupt writes.
+    Fault {
+        #[command(subcommand)]
+        action: Injection,
+    },
+    /// Remove the active traffic fault. Check reconnection with peers.
+    Heal,
     /// Observe this lab without changing its lifecycle. JSON implies --once.
     Top {
         /// Print one snapshot without terminal controls.
@@ -176,6 +221,9 @@ fn print_status(s: Status, json: bool) -> Result<()> {
         return Ok(());
     }
     writeln!(std::io::stdout(), "{}", s.status)?;
+    if let Some(ref fault) = s.fault {
+        writeln!(std::io::stdout(), "Traffic: {fault}")?
+    }
     if let Some(pid) = s.supervisor_pid {
         writeln!(
             std::io::stdout(),
@@ -395,6 +443,14 @@ fn run(cli: Cli) -> Result<()> {
                 }
             }
             return Ok(());
+        }
+        Cmd::Heal => runtime::fault(berth::fault::Fault::Heal)?,
+        Cmd::Fault { action } => {
+            ensure!(
+                state::load()? == Some(Manifest::load(&path)?.network_only()),
+                "start a matching lab with berth up first"
+            );
+            runtime::fault(action.into())?
         }
         Cmd::Ps => runtime::inspect()?,
         Cmd::Stop { timeout } => runtime::stop(timeout)?,

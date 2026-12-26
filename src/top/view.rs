@@ -172,6 +172,9 @@ fn event(e: &Event) -> Row {
 }
 fn issues(s: &Snapshot) -> Vec<String> {
     let mut out = Vec::new();
+    if let Some(f) = &s.fault {
+        out.push(f.to_string())
+    }
     for a in &s.applications {
         for j in [&a.build, &a.deploy].into_iter().flatten() {
             if j.result == activity::Outcome::Failed {

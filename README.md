@@ -153,6 +153,7 @@ isolation = "local"
 | Prepare | init, validate, config, schema, doctor |
 | Run | up, start (alias), restart, restart --node node-2 |
 | Inspect | ps, inspect, peers, top, top --once --json, topology --format dot, logs -f |
+| Exercise recovery | fault partition, fault delay, fault loss, fault crash, heal (docs/faults.md) |
 | Enter | exec -- sh, exec --node node-3 -- fdev query |
 | Relay an app | forward --port 8080, forward --list, forward --stop HOST_PORT |
 | End | stop, down, down --volumes |
