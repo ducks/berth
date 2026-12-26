@@ -1,6 +1,6 @@
 [package]
 name = "freenet-berth"
-version = "0.1.0"
+version = "20261226.0.0"
 edition = "2024"
 rust-version = "1.90"
 repository = "https://github.com/ducks/berth"
@@ -14,6 +14,7 @@ include = [
     "/tests/cli.rs",
     "/berth.schema.json",
     "/README.md",
+    "/CHANGELOG.md",
     "/LICENSE",
     "/docs/configuration.md",
     "/docs/getting-started.md",

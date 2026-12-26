@@ -100,6 +100,14 @@ There is no host port forwarding, global daemon or automatic public fallback.
 Run only trusted local binaries in trusted projects. The filesystem is shared.
 See docs/isolation.md and docs/troubleshooting.md.
 
+## Versioning
+
+After 0.1.0, Berth follows DateVer (https://date-ver.com/) using UTC.
+Cargo versions use `YYYYMMDD.N.0`. For example, the first two releases
+on December 26, 2026 would be `20261226.0.0` and `20261226.1.0`.
+Check CHANGELOG.md for compatibility changes. The manifest's
+`schema_version` evolves separately.
+
 ## Develop
 
 ```sh
