@@ -1,0 +1,12 @@
+    <div class="split install methods">
+      <div>
+        <h3 id="nix">Nix</h3>
+        <p>Install Berth with its pinned Freenet runtime on x86_64 Linux. Enable flakes first.</p>
+        <div class="panel"><div class="bar">Nix <span role="status"></span><button hidden data-copy="nix-install" aria-label="Copy Nix installation">{{copy}}</button></div><pre><code id="nix-install">nix profile install github:ducks/berth</code></pre></div>
+      </div>
+      <div>
+        <h3 id="cargo">Cargo</h3>
+        <p>Install the CLI with Rust 1.90+. Add util-linux, iproute2 and the <a href="https://github.com/freenet/freenet-core/releases/tag/v1.0.0">Freenet 1.0.0 and fdev 0.3.344 binaries</a> to your PATH separately.</p>
+        <div class="panel"><div class="bar">Cargo <span role="status"></span><button hidden data-copy="cargo-install" aria-label="Copy Cargo installation">{{copy}}</button></div><pre><code id="cargo-install">cargo install freenet-berth --locked</code></pre></div>
+      </div>
+    </div>

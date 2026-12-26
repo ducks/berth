@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'Cargo.toml'
       - 'examples/five-node/berth.toml'
       - '.github/workflows/pages.yml'
   workflow_dispatch:

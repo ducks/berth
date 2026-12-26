@@ -11,17 +11,19 @@
     <div class="harbor">
       <noscript><picture><source media="(prefers-color-scheme: dark)" srcset="harbor-night.webp"><img src="harbor-day.webp" width="1200" height="580" alt="" fetchpriority="high"></picture></noscript>
       <script>
-  const scene = new Image(1200,580)
-  scene.alt = ''
-  scene.fetchPriority = 'high'
-  scene.src = 'harbor-'+root.dataset.shift+'.webp'
-  document.currentScript.parentElement.append(scene)
+        const scene = new Image(1200,580)
+        scene.alt = ''
+        scene.fetchPriority = 'high'
+        scene.src = 'harbor-'+root.dataset.shift+'.webp'
+        document.currentScript.parentElement.append(scene)
       </script>
     </div>
   </div>
-  <div class="panel terminal" role="group" aria-label="Illustrative CLI example">
-    <div class="bar">Terminal <span role="status"></span><button hidden data-copy="up" aria-label="Copy berth up">{{copy}}</button></div>
-    <div class="readout">
+  <div class="panel terminal" role="group" aria-label="Berth terminal">
+    <div class="bar">Terminal
+      <button type="button" class="playback" hidden aria-controls="recording">Play startup</button>
+      <span role="status"></span><button hidden data-copy="up" aria-label="Copy berth up">{{copy}}</button></div>
+    <div class="readout" role="group" aria-label="Illustrative CLI example">
       <div class="shell">
         <div class="prompt"><b aria-hidden="true">$</b> <code id="up">berth up</code></div>
         <div class="success">5 nodes started</div>
@@ -29,6 +31,12 @@
       </div>
       <div class="diagram">{{peers}}</div>
     </div>
+    <div id="recording" hidden>
+      <pre tabindex="0" aria-label="Recorded terminal output"><code>{{transcript}}</code></pre>
+      <div class="record-meta"><span>Five-node startup · v{{recordVersion}} · {{duration}}s</span><button type="button" id="close-recording">Close</button></div>
+    </div>
+    <script type="application/json" id="session">{{session}}</script>
+    <noscript><details><summary>Five-node startup transcript</summary><pre>{{transcript}}</pre></details></noscript>
   </div>
   <section id="docs">
     <h2><span>01</span>How it works</h2>
@@ -37,7 +45,7 @@
       <div><h3><code>berth up</code></h3><p>Start one gateway and its peers. Berth checks that the network is connected before returning your prompt.</p></div>
       <div><h3><code>berth ps</code></h3><p>Inspect live connections and API ports. Read node logs with <code>berth logs</code>, then shut down with <code>berth down</code>.</p></div>
     </div>
-    <p class="note">The terminal above illustrates a five-node startup. Run the commands in your own shell.</p>
+    <p class="note">The diagram shows one possible layout. The terminal recording captures a real five-node startup on Linux.</p>
   </section>
 {{manifestSection}}
   <section id="topology">
@@ -54,7 +62,8 @@
     </div>
   </section>
   <section id="next">
-    <h2><span>04</span>Explore Berth</h2>
+    <h2><span>04</span>Install Berth</h2>
+    {{install}}
     <div class="split">
       <div><h3><a href="/docs/">Documentation {{arrow}}</a></h3><p>Install Berth, start a network and look up CLI commands.</p></div>
       <div><h3><a href="/roadmap/">Roadmap {{arrow}}</a></h3><p>See what ships today and what’s planned for application development.</p></div>

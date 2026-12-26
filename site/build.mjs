@@ -30,7 +30,15 @@ await copyFile('src/site.js','dist/site.js')
 
 const wordmark = (await asset('wordmark.svg')).replace('<svg ','<svg aria-hidden="true" ')
 const peers = (await asset('peers.svg')).replace('<svg ','<svg aria-hidden="true" ')
+const version = (await read('../Cargo.toml')).match(/^version = "([0-9.]+)"$/m)?.[1]
+if (!version) throw Error('Missing Cargo package version')
+const {version:recordVersion,events} = JSON.parse(await read('startup.json'))
+const escapeHTML = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const snippets = {
+  version, recordVersion,
+  duration:(events.at(-1)[0]/1000).toFixed(2),
+  transcript:escapeHTML(events.map(([,chunk])=>chunk).join('')),
+  session:JSON.stringify(events).replaceAll('<','\\u003c'),
   wordmark, peers,
   manifest:(await read('../examples/five-node/berth.toml')).trim(),
   repo:'https://github.com/ducks/berth',
@@ -48,6 +56,7 @@ const pages = [
     description:'Follow Berth from local network orchestration to application development and distributed testing.'}
 ]
 const layout = await read('src/layout.html')
+snippets.install = render(await read('src/install.html'), snippets)
 const manifestSection = (await read('src/manifest.html')).trimEnd()
 function render(template, fields) {
   return template.replace(/{{(\w+)}}/g,(_,key)=>{
