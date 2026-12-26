@@ -9,7 +9,7 @@ use std::io::Write;
 use std::{env, path::PathBuf};
 
 #[derive(Parser)]
-#[command(version, about)]
+#[command(name = "berth", version, about)]
 struct Cli {
     /// Select a manifest instead of searching parent directories
     #[arg(long, global = true)]

@@ -10,13 +10,43 @@ This is the first Linux implementation. It manages nodes and verifies their
 connections. Application builds and deployment are future work. A separate
 integration test exercises a real Wasm contract across peers.
 
-## Try it
+## Install
 
-On x86_64 Linux with Nix flakes, from this checkout, run
+On x86_64 Linux, install the CLI with Rust 1.90 or newer.
+
+```sh
+cargo install freenet-berth --locked
+berth --version
+```
+
+The crates.io package is **freenet-berth** and the executable is **berth**.
+The package named `berth` on crates.io is an unrelated tool. If you already
+have a command with that name, check `command -v berth` before installing.
+
+Cargo installs the CLI only. For a working network, put the following on
+your PATH.
+
+- Freenet 1.0.0 and fdev 0.3.344 from the same release at
+  https://github.com/freenet/freenet-core/releases/tag/v1.0.0
+- util-linux (`setsid` and `unshare`) and iproute2 (`ip`)
+
+Use the two x86_64-unknown-linux-musl archives and verify them against
+the release checksums. The host needs Linux 5.11 or newer with unprivileged
+user, network and PID namespaces and permission to mount proc.
+
+### Nix from a repository checkout
+
+The flake includes the pinned runtime dependencies. From the repository root
+run these commands to use the wrapped CLI in your current shell.
 
 ```sh
 nix build
 export PATH="$PWD/result/bin:$PATH"
+```
+
+## Start a five-node network
+
+```sh
 demo=$(mktemp -d)
 cd "$demo"
 berth init --name demo --nodes 5
@@ -31,10 +61,8 @@ berth start
 berth down
 ```
 
-The flake pins Freenet 1.0.0 and fdev 0.3.344. Alternatively use
-`cargo install --locked --path .` and install those exact binaries,
-util-linux and iproute2 separately. The host must support unprivileged
-Linux namespaces. See docs/getting-started.md for details.
+For an existing project with a `berth.toml`, skip `berth init` and run
+`berth up` from the project directory. A five-node manifest looks like this.
 
 ```toml
 schema_version = 1
@@ -71,6 +99,14 @@ ps are inside that namespace. A host browser cannot open them directly.
 There is no host port forwarding, global daemon or automatic public fallback.
 Run only trusted local binaries in trusted projects. The filesystem is shared.
 See docs/isolation.md and docs/troubleshooting.md.
+
+## Versioning
+
+After 0.1.0, Berth follows DateVer (https://date-ver.com/) using UTC.
+Cargo versions use `YYYYMMDD.N.0`. For example, the first two releases
+on December 26, 2026 would be `20261226.0.0` and `20261226.1.0`.
+Check CHANGELOG.md for compatibility changes. The manifest's
+`schema_version` evolves separately.
 
 ## Develop
 

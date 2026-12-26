@@ -25,7 +25,10 @@ fn public_interface() {
     let temp = tempdir().unwrap();
     let d = temp.path();
     assert!(call(d, &["--help"], true).contains("doctor"));
-    assert!(call(d, &["--version"], true).contains(env!("CARGO_PKG_VERSION")));
+    assert_eq!(
+        call(d, &["--version"], true).trim(),
+        concat!("berth ", env!("CARGO_PKG_VERSION"))
+    );
     assert!(call(d, &["validate"], false).contains("berth init"));
     assert!(call(d, &["doctor"], false).contains("freenet missing"));
     assert!(call(d, &["completions", "nushell"], true).contains("berth"));

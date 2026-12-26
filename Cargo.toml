@@ -1,12 +1,38 @@
 [package]
-name = "berth"
-version = "0.1.0"
+name = "freenet-berth"
+version = "20261226.0.0"
 edition = "2024"
 rust-version = "1.90"
 repository = "https://github.com/ducks/berth"
 description = "A declarative local development environment for Freenet applications"
-publish = false
+publish = ["crates-io"]
+readme = "README.md"
+keywords = ["freenet", "cli", "development", "p2p"]
+categories = ["command-line-utilities", "development-tools"]
+include = [
+    "/src/**/*.rs",
+    "/tests/cli.rs",
+    "/berth.schema.json",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/docs/configuration.md",
+    "/docs/getting-started.md",
+    "/docs/isolation.md",
+    "/docs/troubleshooting.md",
+    "/examples/*/berth.toml",
+]
 license = "MIT"
+
+[lib]
+name = "berth"
+
+[[bin]]
+name = "berth"
+path = "src/main.rs"
+
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu"]
 
 [workspace]
 exclude = ["tests/contract"]

@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 CARGO ?= cargo
 NIX ?= nix --extra-experimental-features 'nix-command flakes'
-.PHONY: help build release run check fmt fmt-check lint test test-unit test-integration test-freenet docs install clean ci schema schema-check nix-check dist
+.PHONY: datever datever-check help build release run check fmt fmt-check lint test test-unit test-integration test-freenet docs install clean ci schema schema-check nix-check dist
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' Makefile
@@ -44,7 +44,12 @@ schema-check: ## Compare generated schema to tracked schema
 	$(CARGO) run --locked --quiet -- schema | diff -u berth.schema.json -
 nix-check: ## Verify the Linux flake
 	$(NIX) flake check
-ci: fmt-check lint check build test docs schema-check ## Run standard CI
+datever: ## Advance the Cargo version to the next daily DateVer release (UTC)
+	python3 scripts/datever.py --next
+	$(CARGO) metadata --format-version 1 --offline > /dev/null
+datever-check: ## Check the current release date and Cargo version format
+	python3 scripts/datever.py
+ci: datever-check fmt-check lint check build test docs schema-check ## Run standard CI
 dist: release ## Package CLI and checksum
 	mkdir -p dist
 	tar -czf dist/berth-x86_64-linux.tar.gz LICENSE -C target/release berth

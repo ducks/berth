@@ -9,6 +9,22 @@ Make. The checked-in flake pins the full shell. From the checkout run
     make release
     ./target/release/berth --help
 
+## Release versioning
+
+Use Python 3.11+ for DateVer checks. Cargo.toml records the version for
+Cargo, the CLI and Nix. Use UTC and the daily Cargo mapping from
+https://date-ver.com/ . Before preparing a new release, start from the last
+published version and run `make datever` once. It increments the middle
+number on the same UTC day or resets it to zero on a later date. It updates
+Cargo.toml and refreshes Cargo.lock offline using the local Cargo cache.
+It does not create a tag or publish. Review the diff, update CHANGELOG.md,
+run `make ci` and `cargo publish --dry-run --locked`, then check that the
+date still matches the UTC publication day. Use the exact Cargo version
+prefixed with v for Git tags. A new day counts as a new Cargo major
+version, so caret requirements stay on one day.
+
+## Checks
+
 The ordinary suite runs cargo test --workspace --locked, including compiled
 CLI tests with a scrubbed environment. make test-unit and make test-integration
 select the library and binary tests separately. make schema-check compares
