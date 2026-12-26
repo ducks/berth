@@ -1,0 +1,51 @@
+.DEFAULT_GOAL := help
+CARGO ?= cargo
+NIX ?= nix --extra-experimental-features 'nix-command flakes'
+.PHONY: help build release run check fmt fmt-check lint test test-unit test-integration test-freenet docs install clean ci schema schema-check nix-check dist
+
+help: ## Show available targets
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' Makefile
+build: ## Build debug CLI
+	$(CARGO) build --workspace --locked
+release: ## Build optimized CLI
+	$(CARGO) build --workspace --release --locked
+run: ## Run the CLI with ARGS
+	$(CARGO) run --locked -- $(ARGS)
+check: ## Type check workspace
+	$(CARGO) check --workspace --locked
+fmt: ## Format CLI and contract
+	$(CARGO) fmt --all
+	$(CARGO) fmt --manifest-path tests/contract/Cargo.toml
+fmt-check: ## Check formatting
+	$(CARGO) fmt --all -- --check
+	$(CARGO) fmt --manifest-path tests/contract/Cargo.toml -- --check
+lint: ## Deny Clippy warnings
+	$(CARGO) clippy --locked --workspace --all-targets -- -D warnings
+test: ## Run ordinary Rust tests, including doctests
+	$(CARGO) test --workspace --locked
+test-unit: ## Test library
+	$(CARGO) test --lib --locked
+test-integration: ## Exercise compiled CLI without Freenet
+	$(CARGO) test --test cli --locked
+test-freenet: build ## Require Linux namespaces, paired binaries, Python and Wasm
+	$(CARGO) build --locked --release --manifest-path tests/contract/Cargo.toml --target wasm32-unknown-unknown
+	python3 -E tests/integration/real.py
+	python3 -E tests/integration/failure.py
+docs: ## Generate Rust documentation
+	$(CARGO) doc --locked --workspace --no-deps
+install: ## Install the CLI locally via Cargo
+	$(CARGO) install --locked --path .
+clean: ## Remove Cargo build artifacts only
+	$(CARGO) clean
+	$(CARGO) clean --manifest-path tests/contract/Cargo.toml
+schema: ## Refresh manifest JSON Schema
+	$(CARGO) run --locked --quiet -- schema > berth.schema.json
+schema-check: ## Compare generated schema to tracked schema
+	$(CARGO) run --locked --quiet -- schema | diff -u berth.schema.json -
+nix-check: ## Verify the Linux flake
+	$(NIX) flake check
+ci: fmt-check lint check build test docs schema-check ## Run standard CI
+dist: release ## Package CLI and checksum
+	mkdir -p dist
+	tar -czf dist/berth-x86_64-linux.tar.gz LICENSE -C target/release berth
+	cd dist && sha256sum berth-x86_64-linux.tar.gz > SHA256SUMS

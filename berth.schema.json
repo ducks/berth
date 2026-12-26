@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Manifest",
+  "type": "object",
+  "properties": {
+    "network": {
+      "$ref": "#/$defs/Network",
+      "default": {
+        "isolation": "local",
+        "nodes": 5,
+        "persistent": true
+      }
+    },
+    "project": {
+      "$ref": "#/$defs/Project"
+    },
+    "schema_version": {
+      "type": "integer",
+      "format": "uint32",
+      "maximum": 1,
+      "minimum": 1
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project"
+  ],
+  "$defs": {
+    "Isolation": {
+      "type": "string",
+      "enum": [
+        "local"
+      ]
+    },
+    "Network": {
+      "type": "object",
+      "properties": {
+        "isolation": {
+          "$ref": "#/$defs/Isolation",
+          "default": "local"
+        },
+        "nodes": {
+          "type": "integer",
+          "format": "uint8",
+          "default": 5,
+          "maximum": 16,
+          "minimum": 2
+        },
+        "persistent": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "Project": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    }
+  }
+}

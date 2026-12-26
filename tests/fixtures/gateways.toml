@@ -1,0 +1,3 @@
+[[gateways]]
+address = "127.0.0.1:32345"
+public_key = "gateway.pub"

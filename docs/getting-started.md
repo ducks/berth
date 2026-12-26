@@ -1,0 +1,51 @@
+# First network
+
+Use a local x86_64 Linux machine with Nix. On installations where flakes
+are disabled, set the following for this shell before running Nix.
+
+    export NIX_CONFIG="experimental-features = nix-command flakes"
+
+From the Berth checkout, build the wrapped binary. This downloads the
+toolchain and runtime once. Running an already provisioned binary doesn't
+require access to public Freenet.
+
+    nix build
+    export PATH="$PWD/result/bin:$PATH"
+    berth --help
+    berth doctor
+    work=$(mktemp -d)
+    cd "$work"
+    berth init --name workshop --nodes 5
+    berth validate
+    berth config
+    berth doctor
+    berth up --timeout 60s
+    berth ps
+
+The gateway is node-1. Each additional peer joins through its public key.
+Check for running and nonzero peer counts. Counts may differ. Repeating up
+checks the current graph. The CLI detaches after readiness.
+
+    berth logs --node node-1 --tail 10
+    berth restart --node node-2
+    berth restart
+    berth stop
+    berth ps
+    berth start
+    berth down
+
+Stop and start keep the same identity. Down leaves persistent nodes stopped.
+For a clean slate, run the following destructive command in this example only.
+
+    berth down --volumes
+
+This leaves berth.toml, .gitignore and small ownership/lock files. For
+a fresh checkout of an application that already includes berth.toml, skip
+init. To try the compiled examples run berth up from their directories.
+
+Without Nix, use Rust stable and cargo install --locked --path . plus the
+x86_64 Linux musl freenet and fdev tarballs from
+https://github.com/freenet/freenet-core/releases/tag/v1.0.0 .
+Verify their hashes against flake.nix before extracting into a dedicated
+bin directory on PATH. Install util-linux and iproute2. Never run Berth
+with sudo to work around namespace restrictions.

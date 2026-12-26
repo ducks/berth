@@ -1,0 +1,41 @@
+{
+  description = "Berth local Freenet development";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  outputs = { self, nixpkgs }:
+    let
+      system = "x86_64-linux";
+      pkgs = import nixpkgs { inherit system; };
+      upstream = name: sha256: pkgs.stdenvNoCC.mkDerivation {
+        pname = name;
+        version = "1.0.0";
+        src = pkgs.fetchurl {
+          url = "https://github.com/freenet/freenet-core/releases/download/v1.0.0/${name}-x86_64-unknown-linux-musl.tar.gz";
+          inherit sha256;
+        };
+        sourceRoot = ".";
+        installPhase = "install -Dm755 ${name} $out/bin/${name}";
+      };
+      runtime = with pkgs; [
+        util-linux iproute2
+        (upstream "freenet" "c4b7d1bda2b5fc06fc01bbea9a247c70bbf64b13c7ea44df81d557377077affc")
+        (upstream "fdev" "0e6ab0e18f6cead5db497001f8aad6f51393f63e241cacdf857400ee6659888f")
+      ];
+      berth = pkgs.rustPlatform.buildRustPackage {
+        pname = "berth";
+        version = "0.1.0";
+        src = pkgs.lib.cleanSource ./.;
+        cargoLock.lockFile = ./Cargo.lock;
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postInstall = ''
+          wrapProgram $out/bin/berth --prefix PATH : ${pkgs.lib.makeBinPath runtime}
+        '';
+        meta.mainProgram = "berth";
+      };
+    in {
+      packages.${system}.default = berth;
+      checks.${system}.default = berth;
+      devShells.${system}.default = pkgs.mkShell {
+        packages = runtime ++ (with pkgs; [ rustc cargo rustfmt clippy gnumake python3 ]);
+      };
+    };
+}
