@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased · Milestone 1.5
+## 20261226.1.0 · 2026-12-26 UTC · Milestone 1.5
 
 * Add trusted namespace exec, node-aware fdev settings and foreground
   loopback app forwarding with list and stop.
