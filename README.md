@@ -7,8 +7,29 @@ Put a network in `berth.toml`, run `berth up`, and query real Freenet peers
 without joining the public network.
 
 Run trusted tools inside the network with `berth exec`, inspect the peer
-graph and forward local development services. Application builds and
-deployment are future work. See https://berth.getmoist.dev/docs/ for a walkthrough.
+graph and forward local development services. See https://berth.getmoist.dev/docs/ for the released workflow.
+
+## Sign a guestbook
+
+Berth 20261226.2.0 adds trusted builds, private contract deployment and a
+browser preview. Get the example from the repository on x86_64 Linux.
+Review examples/guestbook before approving its build.
+
+    git clone --branch v20261226.2.0 https://github.com/ducks/berth.git
+    cd berth
+
+    nix develop .#guestbook -c nu
+    cd examples/guestbook
+    berth up
+    berth open
+
+Approve the host build when prompted. Use berth open --print-url for
+headless use. Sign with synthetic data and run berth watch to rebuild on
+save. Refresh manually. Ctrl-C ends watch. Run berth down when done.
+The preview talks to a real state contract through node-2. Native Freenet
+web-container delivery remains unverified. See examples/guestbook/README.md
+for an independent node-3 query and make test-guestbook for the full test.
+Use berth up --network-only to skip all application work.
 
 ## Install
 
@@ -92,6 +113,7 @@ isolation = "local"
 
 | Task | Commands |
 |---|---|
+| Applications | trust, build, deploy, apps, open, watch |
 | Prepare | init, validate, config, schema, doctor |
 | Run | up, start (alias), restart, restart --node node-2 |
 | Inspect | ps, inspect, peers, topology --format dot, logs -f |
@@ -111,7 +133,7 @@ Every network has its own loopback device, gateway, data and PID namespace.
 The CLI waits for a connected graph based on fdev responses. **Ports shown by ps live inside the network namespace.** Use exec to
 reach a node. Use forward only for a trusted development service on TCP
 8000–8999. It opens a foreground host loopback listener. Native node
-APIs stay private. Freenet browser applications still need verification.
+APIs stay private. The guestbook uses a separate local preview listener.
 There is no global daemon or public fallback.
 Run only trusted local binaries in trusted projects. The filesystem is shared.
 See docs/isolation.md and docs/troubleshooting.md.

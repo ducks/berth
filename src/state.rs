@@ -167,6 +167,23 @@ pub fn remove(manifest: &Manifest) -> Result<()> {
             for child in fs::read_dir(&node)? {
                 let child = child?;
                 let kind = child.file_type()?;
+                if node == crate::freenet::home(1) && child.file_name() == "apps" && kind.is_dir() {
+                    for item in fs::read_dir(child.path())? {
+                        let item = item?;
+                        let file = item.file_name();
+                        let name = file.to_str().and_then(|n| {
+                            n.strip_suffix(".json")
+                                .or_else(|| n.strip_suffix(".pending"))
+                        });
+                        ensure!(
+                            item.file_type()?.is_file()
+                                && name.is_some_and(crate::config::valid_name),
+                            "unexpected deployment file {}, refusing cleanup",
+                            item.path().display()
+                        );
+                    }
+                    continue;
+                }
                 ensure!(
                     matches!(
                         (child.file_name().to_str(), kind.is_dir()),

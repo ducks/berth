@@ -2,6 +2,7 @@ use anyhow::{Context, Result, bail, ensure};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::BTreeMap,
     fs::{self, OpenOptions},
     io::Write,
     path::{Path, PathBuf},
@@ -15,6 +16,21 @@ pub struct Manifest {
     pub project: Project,
     #[serde(default)]
     pub network: Network,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub applications: BTreeMap<String, Application>,
+}
+fn here() -> PathBuf {
+    ".".into()
+}
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Application {
+    #[serde(default = "here")]
+    pub path: PathBuf,
+    pub build: Vec<String>,
+    pub watch: Vec<PathBuf>,
+    #[serde(default)]
+    pub depends_on: Vec<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -50,7 +66,66 @@ impl Manifest {
         let m: Self = toml::from_str(&raw).with_context(|| format!("parse {}", path.display()))?;
         m.validate()
             .with_context(|| format!("invalid {}", path.display()))?;
+        let root = path
+            .canonicalize()?
+            .parent()
+            .context("manifest directory")?
+            .to_owned();
+        for (name, a) in &m.applications {
+            let dir = root.join(&a.path);
+            ensure!(
+                dir.is_dir() && dir.canonicalize()? == dir,
+                "{name}: missing directory or symlink in path"
+            );
+            for watch in &a.watch {
+                let file = dir.join(watch);
+                for p in file.ancestors().take_while(|p| *p != dir) {
+                    ensure!(!p.is_symlink(), "{name}: symlink in {}", watch.display());
+                }
+            }
+        }
         Ok(m)
+    }
+    pub fn network_only(&self) -> Self {
+        Self {
+            applications: Default::default(),
+            ..self.clone()
+        }
+    }
+    pub fn order(&self, selected: Option<&str>) -> Result<Vec<String>> {
+        let mut out = vec![];
+        fn visit(
+            m: &Manifest,
+            n: &str,
+            stack: &mut Vec<String>,
+            out: &mut Vec<String>,
+        ) -> Result<()> {
+            if out.iter().any(|s| s == n) {
+                return Ok(());
+            }
+            let a = m
+                .applications
+                .get(n)
+                .with_context(|| format!("unknown application {n}"))?;
+            if stack.iter().any(|s| s == n) {
+                bail!("dependency cycle: {} -> {n}", stack.join(" -> "))
+            }
+            stack.push(n.into());
+            for d in &a.depends_on {
+                visit(m, d, stack, out)?;
+            }
+            stack.pop();
+            out.push(n.into());
+            Ok(())
+        }
+        if let Some(n) = selected {
+            visit(self, n, &mut vec![], &mut out)?
+        } else {
+            for n in self.applications.keys() {
+                visit(self, n, &mut vec![], &mut out)?
+            }
+        }
+        Ok(out)
     }
     pub fn validate(&self) -> Result<()> {
         ensure!(
@@ -70,8 +145,34 @@ impl Manifest {
             (2..=16).contains(&self.network.nodes),
             "network.nodes must be between 2 and 16"
         );
+        ensure!(self.applications.len() <= 32, "maximum 32 applications");
+        for (name, a) in &self.applications {
+            ensure!(valid_name(name), "invalid application name {name}");
+            ensure!(
+                a.build.first().is_some_and(|v| !v.trim().is_empty())
+                    && a.build.iter().all(|v| !v.contains('\0')),
+                "{name}: expected a nonempty build argv"
+            );
+            ensure!(!a.watch.is_empty(), "{name}: declare watch inputs");
+            for p in std::iter::once(&a.path).chain(&a.watch) {
+                ensure!(!p.as_os_str().is_empty() && p.components().all(|c|matches!(c,std::path::Component::Normal(v) if v!=".berth" && v!=".git")||matches!(c,std::path::Component::CurDir)),"{name}: unsafe path {}",p.display())
+            }
+            for (i, d) in a.depends_on.iter().enumerate() {
+                ensure!(
+                    !a.depends_on[..i].contains(d),
+                    "{name}: duplicate dependency {d}"
+                );
+            }
+        }
+        self.order(None)?;
         Ok(())
     }
+}
+pub fn valid_name(n: &str) -> bool {
+    n.len() <= 63
+        && n.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && n.bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"-_".contains(&c))
 }
 pub fn discover(dir: &Path, file: Option<&Path>) -> Result<PathBuf> {
     if let Some(f) = file {
@@ -113,6 +214,7 @@ pub fn init(path: &Path, name: Option<String>, nodes: u8) -> Result<Manifest> {
     let m = Manifest {
         schema_version: 1,
         project: Project { name },
+        applications: Default::default(),
         network: Network {
             nodes,
             ..Default::default()

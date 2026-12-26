@@ -1,5 +1,6 @@
 use anyhow::{Context, Result, ensure};
 use berth::{
+    apps,
     config::{self, Manifest},
     runtime::{self, Status},
     state,
@@ -62,9 +63,28 @@ enum Cmd {
     /// Provision or resume an isolated network (alias start)
     #[command(visible_alias = "start")]
     Up {
+        /// Skip builds and private deployments
+        #[arg(long)]
+        network_only: bool,
         #[arg(long,default_value="60s",value_parser=seconds)]
         timeout: u64,
     },
+    /// Approve host build argv and preview code for this trusted checkout
+    Trust,
+    /// Build validated application artifacts on the host
+    Build { app: Option<String> },
+    /// Verify or publish current artifacts in the private network
+    Deploy { app: Option<String> },
+    /// Show built revisions, last verified deployments and active previews
+    Apps,
+    /// Start or reuse a local preview in the host browser
+    Open {
+        app: Option<String>,
+        #[arg(long)]
+        print_url: bool,
+    },
+    /// Rebuild and deploy on saves until interrupted (JSON Lines)
+    Watch { app: Option<String> },
     /// Query each node and verify the peer graph
     Ps,
     /// Run a trusted program inside the live project namespaces
@@ -246,15 +266,34 @@ fn run(cli: Cli) -> Result<()> {
         }
         return Ok(());
     }
+    match &cli.command {
+        Cmd::Trust
+        | Cmd::Build { .. }
+        | Cmd::Deploy { .. }
+        | Cmd::Open { .. }
+        | Cmd::Watch { .. }
+        | Cmd::Up {
+            network_only: false,
+            ..
+        } => {
+            let m = Manifest::load(&path)?;
+            if !m.applications.is_empty() || !matches!(cli.command, Cmd::Up { .. }) {
+                return application(&path, m, cli.command, json);
+            }
+        }
+        _ => {}
+    }
     let lock = state::acquire(&path)?;
     let status = match cli.command {
-        Cmd::Up { timeout } => runtime::up(&Manifest::load(&path)?, timeout, false, None)?,
+        Cmd::Up { timeout, .. } => {
+            runtime::up(&Manifest::load(&path)?.network_only(), timeout, false, None)?
+        }
         Cmd::Restart { timeout, node } => {
-            runtime::up(&Manifest::load(&path)?, timeout, true, node)?
+            runtime::up(&Manifest::load(&path)?.network_only(), timeout, true, node)?
         }
         Cmd::Exec { node, command } => std::process::exit(berth::access::execute(
             lock,
-            &Manifest::load(&path)?,
+            &Manifest::load(&path)?.network_only(),
             node,
             &cwd,
             &command,
@@ -269,7 +308,7 @@ fn run(cli: Cli) -> Result<()> {
             if let Some(port) = port {
                 return berth::access::forward(
                     lock,
-                    &Manifest::load(&path)?,
+                    &Manifest::load(&path)?.network_only(),
                     node.unwrap_or(1),
                     port,
                     local_port.unwrap_or(0),
@@ -299,6 +338,36 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::Inspect { node } => return report(&path, node, true, Format::Table, json),
         Cmd::Peers { node } => return report(&path, node, false, Format::Table, json),
         Cmd::Topology { format } => return report(&path, None, false, format, json),
+        Cmd::Apps => {
+            let value = apps::list(&Manifest::load(&path)?)?;
+            if json {
+                println!("{value}")
+            } else {
+                println!("Network {}", value["network"].as_str().unwrap_or("unknown"));
+                for row in value["applications"].as_array().context("missing apps")? {
+                    let text = |k: &str| row[k].as_str().unwrap_or("—");
+                    let short = |k: &str| text(k).get(..12).unwrap_or(text(k));
+                    println!(
+                        "{} · {} · built {} · deployed {}",
+                        text("app"),
+                        text("kind"),
+                        short("built"),
+                        short("deployed")
+                    );
+                    println!("  {} → {}  {}", text("writer"), text("reader"), text("key"));
+                    if row["listener"] == true {
+                        println!("  Preview active")
+                    }
+                    if row["inputs_match"] == false {
+                        println!("  Inputs changed. Run berth build")
+                    }
+                    if row["pending"] == true {
+                        println!("  Unconfirmed deployment. Retry berth deploy")
+                    }
+                }
+            }
+            return Ok(());
+        }
         Cmd::Ps => runtime::inspect()?,
         Cmd::Stop { timeout } => runtime::stop(timeout)?,
         Cmd::Down { timeout, volumes } => runtime::down(timeout, volumes, &path)?,
@@ -444,7 +513,7 @@ fn report(
                 graph.components.len()
             )?;
         }
-        if saved.is_some_and(|old| old != m) {
+        if saved.is_some_and(|old| old != m.network_only()) {
             eprintln!("manifest differs from provisioned configuration");
         }
         return print_status(s, false);
@@ -502,7 +571,7 @@ fn doctor(found: Result<PathBuf>, explicit: bool, json: bool) -> Result<()> {
                 env::set_current_dir(path.parent().context("missing parent")?)?;
                 let _lock = state::acquire(&path)?;
                 ensure!(
-                    state::load()?.is_none_or(|old| old == m),
+                    state::load()?.is_none_or(|old| old == m.network_only()),
                     "manifest changed"
                 );
                 let s = runtime::inspect()?;
@@ -546,5 +615,106 @@ fn doctor(found: Result<PathBuf>, explicit: bool, json: bool) -> Result<()> {
         writeln!(std::io::stdout(), "Berth {version}")?;
     }
     ensure!(ready, "doctor found failed checks");
+    Ok(())
+}
+
+fn application(path: &std::path::Path, m: Manifest, cmd: Cmd, json: bool) -> Result<()> {
+    use serde_json::{Value, json};
+    let selected = match &cmd {
+        Cmd::Open { app, .. } => {
+            ensure!(
+                app.is_some() || m.applications.len() == 1,
+                "select one application with berth open APP"
+            );
+            app.as_deref()
+        }
+        Cmd::Build { app } | Cmd::Deploy { app } | Cmd::Watch { app } => app.as_deref(),
+        _ => None,
+    };
+    ensure!(!m.order(selected)?.is_empty(), "no applications configured");
+    apps::approve(path, &m, matches!(cmd, Cmd::Trust))?;
+    if matches!(cmd, Cmd::Trust) {
+        if json {
+            println!("{}", json!({"trusted":true}))
+        } else {
+            println!("Approved application commands for {}", path.display())
+        }
+        return Ok(());
+    }
+    let lock = state::acquire(path)?;
+    let network = if let Cmd::Up { timeout, .. } = cmd {
+        Some(runtime::up(&m.network_only(), timeout, false, None)?)
+    } else {
+        None
+    };
+    let job = apps::Job::new(path, m, selected, !matches!(cmd, Cmd::Build { .. }))?;
+    drop(lock);
+    if let Cmd::Open { print_url, .. } = cmd {
+        if !print_url {
+            ensure!(
+                env::var_os("DISPLAY").is_some() || env::var_os("WAYLAND_DISPLAY").is_some(),
+                "no display. Use berth open --print-url"
+            )
+        }
+        let url = job.open()?;
+        if !print_url {
+            let status = std::process::Command::new("xdg-open")
+                .arg(&url)
+                .stdout(std::process::Stdio::null())
+                .status()
+                .context("run xdg-open or use berth open --print-url")?;
+            ensure!(
+                status.success(),
+                "browser launch failed. Use berth open --print-url"
+            );
+        }
+        if json {
+            println!(
+                "{}",
+                json!({"schema_version":1,"kind":"local-preview","url":url})
+            )
+        } else {
+            println!("{url}")
+        }
+        return Ok(());
+    }
+    let watch = matches!(cmd, Cmd::Watch { .. });
+    let mut events = vec![];
+    let mut emit = |v: Value| {
+        if !json {
+            eprintln!(
+                "{} {} · {} ({}ms) {}",
+                v["operation"].as_str().unwrap_or_default(),
+                v["app"].as_str().unwrap_or_default(),
+                v["result"].as_str().unwrap_or_default(),
+                v["duration_ms"],
+                v["id"].as_str().unwrap_or_default()
+            );
+        } else if watch {
+            println!("{v}")
+        } else {
+            events.push(v)
+        }
+    };
+    if watch {
+        return job.watch(emit);
+    }
+    let result = job.batch(!matches!(cmd, Cmd::Deploy { .. }), &mut emit);
+    if json {
+        let mut value = if let Some(s) = network {
+            serde_json::to_value(s)?
+        } else {
+            json!({})
+        };
+        value["schema_version"] = json!(1);
+        value["events"] = json!(events);
+        println!("{value}");
+    } else if let Some(s) = network {
+        print_status(s, false)?;
+    }
+    result?;
+    if !json {
+        eprintln!("Run berth apps to inspect revisions and preview availability.")
+    }
     Ok(())
 }

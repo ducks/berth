@@ -1,0 +1,10 @@
+schema_version = 1
+[project]
+name = "placeville"
+
+[network]
+nodes = 5
+
+[applications.guestbook]
+build = ["python3", "build.py"]
+watch = ["build.py", "contract/Cargo.toml", "contract/Cargo.lock", "contract/src", "preview.py", "web", "initial.bin", "parameters.bin"]

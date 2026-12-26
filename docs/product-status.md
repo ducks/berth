@@ -36,5 +36,14 @@ Use berth exec -- fdev query, berth peers and berth down. These ports
 belong to a loopback-only project namespace with no external IP route.
 The filesystem remains shared. Use trusted programs and projects. Explicit
 forwarding supports local development services only. Real contract
-propagation is verified by make demo. Application builds, deployment,
-browser integration and watching remain future work.
+propagation is verified by make demo. The startup replay is a network-only run.
+
+## Application lifecycle (20261226.2.0)
+
+Placeville Department of Public Records demonstrates trust, build,
+deploy, apps, open and watch. See examples/guestbook/README.md.
+Chromium submitted an entry through a local preview to node-2. A separate
+fdev client read the exact entry via node-3 and Firefox loaded it in a
+new session. This verifies a private state contract and a preview.
+Native web containers, delegated permissions and migrations remain open.
+The CLI ships on crates.io. The example and its Nix shell ship in the repository.

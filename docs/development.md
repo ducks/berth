@@ -100,3 +100,32 @@ for degradation. Diagnostic text is on stderr.
 * forward emits one registration object with numeric node, port and
   local_port. --list returns an array of those objects. --stop returns
   a status response. There is no persistent registration after shutdown.
+
+## Application checks
+
+make test-apps runs compiled CLI fixtures and the native Placeville merge
+tests independently of Freenet. make ci also covers the CLI fixtures.
+Use nix develop .#guestbook -c make test-guestbook for real Chromium,
+Firefox and two concurrent private networks. make demo-guestbook runs
+the same test and reports the screenshot locations. The shell pins a
+matching Playwright driver and browsers. Outside Nix use npm ci --prefix
+site, then run npx playwright install chromium firefox inside site.
+Initial toolchain and Cargo dependency provisioning can require Internet.
+Runtime and example tools are separate from the ordinary CLI package.
+The manual integration workflow fails on missing capabilities. Run
+berth doctor to distinguish namespace denial from application failures.
+
+### JSON additions
+
+apps --json returns schema_version 1, network (observed status), and
+applications in name order. Each item has app, built and deployed revision
+digests, inputs_match (direct declared inputs), key, kind, writer, reader,
+verified_at (Unix seconds), pending and listener. Unknown values are null.
+A listener means a managed child at observation time. Verification is
+historical. open --json --print-url returns schema_version, kind and url.
+up for app projects retains network fields and adds schema_version and
+events. build and deploy return schema_version and events. watch --json
+streams one JSON object per completed stage with schema_version, app,
+operation, result, duration_ms and id (revision or key, null on failure).
+Build output and error details go to stderr. Preflight errors may have no
+stdout. Always check exit status. Never put secrets into manifest argv.

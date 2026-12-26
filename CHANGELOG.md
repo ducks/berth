@@ -1,5 +1,14 @@
 # Changelog
 
+## 20261226.2.0 · 2026-12-26 UTC · Milestone 2
+
+* Add optional schema 1 applications, explicit host trust, ordered builds,
+  private deployment, apps, open and foreground watch. Use up --network-only
+  to skip reconciliation. Network identity stays independent of app inputs.
+* Add Placeville, an isolated state contract and a project-owned browser
+  preview with real peer read-back tests. Restart existing supervisors before
+  using open. Native web containers remain outside this release.
+
 ## 20261226.1.0 · 2026-12-26 UTC · Milestone 1.5
 
 * Add trusted namespace exec, node-aware fdev settings and foreground
