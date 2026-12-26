@@ -133,7 +133,7 @@ async function interactions(browser){
     for(const anchor of await page.locator('a').all()){
       const href=await anchor.getAttribute('href')
       if(href.startsWith('#')) assert.equal(await page.locator(href).count(),1,href)
-      else assert(/^https:\/\/(github.com|crates.io)\//.test(href)||['/','/docs/','/roadmap/','/docs/#access','/docs/#guestbook'].includes(href),href)
+      else assert(/^https:\/\/(github.com|crates.io)\//.test(href)||['/','/docs/','/roadmap/','/docs/#access','/docs/#guestbook','/docs/#lab-browser'].includes(href),href)
     }
     if(path==='/') break
     await toggle.click()

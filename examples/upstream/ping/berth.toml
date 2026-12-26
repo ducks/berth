@@ -1,0 +1,9 @@
+schema_version = 1
+[project]
+name = "ping"
+[network]
+nodes = 3
+[applications.ping]
+build = ["python3", "build.py", "https://github.com/freenet/freenet-core.git", "46f022e2cf6cff350c567afd0d773832ec31a25c"]
+review = ["build.py"]
+watch = ["build.py", "source/apps/freenet-ping/app", "source/apps/freenet-ping/types", "source/apps/freenet-ping/Cargo.lock", "source/apps/freenet-ping/Cargo.toml", "source/apps/freenet-ping/contracts/ping/src", "source/apps/freenet-ping/contracts/ping/Cargo.toml", "source/apps/freenet-ping/contracts/ping/freenet.toml"]

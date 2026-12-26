@@ -72,3 +72,25 @@ merge two projects' secret stores. Do not use process-name-wide cleanup.
   without a proxy. Check xdg-open and the graphical session for automatic
   launch. A full stop invalidates previous URLs. A contract-only build
   cannot be opened. Restart an older supervisor to enable the new protocol.
+
+## Website deployment and lab Firefox
+
+* An unapproved command or changed review file stops the build. Inspect
+  the revision and helper before running berth trust. Restart watch.
+* For missing npm, b3sum, xxd, Playwright or Firefox enter
+  nix develop .#guestbook. Use berth doctor for the network prerequisites.
+* A frontend error leaves the network and last verified deployment in
+  place. Correct the first compiler error and save again under watch or
+  use berth build then berth deploy. Run berth down when finished.
+* A missing reader, conflicting website or unconfirmed publish requires
+  investigation. Check berth apps, berth peers and berth logs --tail 20
+  locally. Restore connectivity and retry berth deploy. Preserve keys
+  and volumes. A different delegate or contract requires migration.
+* A website has no host port. A refusal from forward on 7502 is expected.
+  On a missing or inaccessible X display use berth open --lab-browser
+  --headless. A failed launch leaves the network available. Re-enter
+  the matching shell and try again. Never disable browser protections.
+* After a UI update reload or open another fresh profile. The launcher
+  checks the frame. A blank app can still mean a wrong asset path, an
+  unavailable delegate or a failed SDK operation. Inspect inside the
+  lab and redact credentials and invitation data before sharing logs.

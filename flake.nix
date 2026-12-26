@@ -38,7 +38,7 @@
       devShells.${system} = {
         guestbook = pkgs.mkShell {
           packages = [ berth ] ++ runtime ++ (with pkgs; [
-            rustc cargo gnumake python3 nodejs xdg-utils nushell
+            rustc cargo gnumake python3 nodejs xdg-utils nushell git b3sum xxd
           ]);
           BERTH_PLAYWRIGHT = "${pkgs.playwright-driver}";
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.selectBrowsers {

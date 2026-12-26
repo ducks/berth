@@ -55,7 +55,8 @@ impl Client<'_> {
             !self.job.cancelled(),
             "project stopped or operation cancelled"
         );
-        let mut cmd = Command::new(env::current_exe()?);
+        // Re-enter this exact CLI even if Cargo replaced its on-disk path.
+        let mut cmd = Command::new("/proc/self/exe");
         cmd.arg("--file")
             .arg(&self.job.path)
             .args(["exec", "--node", &format!("node-{node}"), "--", "fdev"])
@@ -113,6 +114,131 @@ impl Client<'_> {
         }
         bail!("node-{node} did not confirm matching state for {key}. Retry berth deploy")
     }
+    fn website_key(&self, name: &str, known: bool) -> Result<String> {
+        let alias = format!("berth-{name}");
+        let list = self
+            .call(2, &["network", "website", "list"])
+            .map_err(|_| anyhow::anyhow!("cannot list local website keys"))?;
+        if let Some(key) = list.lines().find_map(|line| {
+            let mut fields = line.split_whitespace();
+            (fields.next()? == alias).then(|| fields.next()).flatten()
+        }) {
+            ensure!(valid_key(key), "invalid website id");
+            return Ok(key.into());
+        }
+        ensure!(
+            !known,
+            "missing local website key. Restore node-2 client data"
+        );
+        let init = self
+            .call(2, &["network", "website", "init", &alias])
+            .map_err(|_| {
+                anyhow::anyhow!("cannot initialize website key. Check node-2 client permissions")
+            })?;
+        Ok(init
+            .lines()
+            .find_map(|l| l.strip_prefix("Your website contract key: "))
+            .filter(|k| valid_key(k))
+            .context("invalid fdev website response")?
+            .into())
+    }
+    fn website(
+        &self,
+        d: &Deployment,
+        old: Option<&Deployment>,
+        pending: Option<&Deployment>,
+        reader: u8,
+    ) -> Result<Vec<u8>> {
+        let name = &d.build.app;
+        let desired = &d.build.files["website"];
+        let observed = self.get(2, &d.key)?;
+        let actual = observed.as_deref().map(website::remote).transpose()?;
+        if let Some(ref actual) = actual {
+            ensure!(
+                actual == desired
+                    || old
+                        .into_iter()
+                        .chain(pending)
+                        .any(|prior| prior.build.files.get("website") == Some(actual)),
+                "website conflict. Inspect existing deployment before retrying"
+            );
+        } else {
+            ensure!(
+                old.is_none(),
+                "known website unavailable. Restore node data"
+            );
+        }
+        let matches = actual.as_ref() == Some(desired);
+        if !matches {
+            ensure!(
+                self.get(reader, &d.key)? == observed,
+                "reader disagrees. Retry berth deploy after convergence"
+            );
+        }
+        {
+            let _lock = self.job.guard()?;
+            self.job.validate_builds()?;
+            save(&record(name, true), d)?;
+        }
+        if d.build.files.contains_key("delegate")
+            && old.is_none()
+            && !(matches && pending.is_some())
+        {
+            self.call(
+                2,
+                &[
+                    "network",
+                    "execute",
+                    "put",
+                    "--code",
+                    "delegate",
+                    "--timeout",
+                    "10",
+                    "delegate",
+                ],
+            )
+            .map_err(|_| {
+                anyhow::anyhow!(
+                    "node-2 delegate registration unconfirmed. Check node and retry berth deploy"
+                )
+            })?;
+        }
+        if matches {
+            return observed.context("missing website response");
+        }
+        let action = if observed.is_some() {
+            "update"
+        } else {
+            "publish"
+        };
+        if self
+            .call(
+                2,
+                &[
+                    "network",
+                    "website",
+                    action,
+                    "website",
+                    "--key",
+                    &format!("berth-{name}"),
+                    "--timeout",
+                    "10",
+                ],
+            )
+            .is_err()
+        {
+            eprintln!("{name}: website {action} unconfirmed. Checking state");
+        }
+        for _ in 0..5 {
+            if let Some(bytes) = self.get(2, &d.key)?
+                && website::remote(&bytes)? == *desired
+            {
+                return Ok(bytes);
+            }
+            thread::sleep(Duration::from_millis(400));
+        }
+        bail!("node-2 did not return the requested website. Check berth ps and retry berth deploy")
+    }
     fn key(&self) -> Result<String> {
         let id = self
             .call(
@@ -137,13 +263,32 @@ pub fn publish(job: &Job, b: Build) -> Result<String> {
         job,
         dir: b.dir().canonicalize()?,
     };
-    let key = client.key()?;
+    let web = b.files.contains_key("website");
+    let key = if web {
+        let known = {
+            let _lock = job.guard()?;
+            volume()?;
+            let mut keys = freenet::home(2);
+            state::private_dir(&keys)?;
+            for part in ["client", ".config", "freenet", "website-keys"] {
+                keys.push(part);
+                state::private_dir(&keys)?;
+            }
+            for entry in fs::read_dir(keys)? {
+                state::regular(&entry?.path())?;
+            }
+            load(&name, false)?.is_some() || load(&name, true)?.is_some()
+        };
+        client.website_key(&name, known)?
+    } else {
+        client.key()?
+    };
     let reader = if job.manifest.network.nodes >= 3 {
         3
     } else {
         1
     };
-    let (old, mut d) = {
+    let (old, pending, mut d) = {
         let _lock = job.guard()?;
         job.validate_builds()?;
         let status = runtime::inspect()?;
@@ -156,8 +301,8 @@ pub fn publish(job: &Job, b: Build) -> Result<String> {
         let pending = load(&name, true)?;
         for prior in old.iter().chain(&pending) {
             ensure!(
-                prior.key == key,
-                "{name}: contract identity changed. Restore the code and parameters or migrate explicitly in a separate lab"
+                prior.key == key && prior.build.files.get("delegate") == b.files.get("delegate"),
+                "{name}: contract identity changed. Check delegate too. Restore the code and parameters or migrate explicitly in a separate lab"
             );
         }
         if let Some(active) = status.previews.get(&name) {
@@ -166,7 +311,9 @@ pub fn publish(job: &Job, b: Build) -> Result<String> {
                 "preview adapter changed. Run berth stop then berth up"
             );
         }
-        let kind = if b.files.contains_key("preview.py") {
+        let kind = if web {
+            "web-container"
+        } else if b.files.contains_key("preview.py") {
             "local-preview"
         } else {
             "contract"
@@ -182,49 +329,53 @@ pub fn publish(job: &Job, b: Build) -> Result<String> {
             verified_at: 0,
             kind: kind.into(),
         };
-        (old, d)
+        (old, pending, d)
     };
-    let expected = match client.get(2, &key)? {
-        Some(data) => data,
-        None => {
-            ensure!(
-                old.is_none(),
-                "known contract unavailable. Restore connectivity or data before retrying"
-            );
-            ensure!(
-                client.get(reader, &key)?.is_none(),
-                "reader already has this contract. Retry after convergence"
-            );
-            {
-                let _lock = job.guard()?;
-                job.validate_builds()?;
-                save(&record(&name, true), &d)?;
+    let expected = if web {
+        client.website(&d, old.as_ref(), pending.as_ref(), reader)?
+    } else {
+        match client.get(2, &key)? {
+            Some(data) => data,
+            None => {
+                ensure!(
+                    old.is_none(),
+                    "known contract unavailable. Restore connectivity or data before retrying"
+                );
+                ensure!(
+                    client.get(reader, &key)?.is_none(),
+                    "reader already has this contract. Retry after convergence"
+                );
+                {
+                    let _lock = job.guard()?;
+                    job.validate_builds()?;
+                    save(&record(&name, true), &d)?;
+                }
+                if client
+                    .call(
+                        2,
+                        &[
+                            "network",
+                            "execute",
+                            "put",
+                            "--code",
+                            "contract.wasm",
+                            "--parameters",
+                            "parameters.bin",
+                            "--timeout",
+                            "10",
+                            "contract",
+                            "--state",
+                            "initial.bin",
+                        ],
+                    )
+                    .is_err()
+                {
+                    eprintln!("{name}: PUT unconfirmed. Checking state before retry");
+                }
+                let initial = fs::read(client.dir.join("initial.bin"))?;
+                client.confirm(2, &key, &initial)?;
+                initial
             }
-            if client
-                .call(
-                    2,
-                    &[
-                        "network",
-                        "execute",
-                        "put",
-                        "--code",
-                        "contract.wasm",
-                        "--parameters",
-                        "parameters.bin",
-                        "--timeout",
-                        "10",
-                        "contract",
-                        "--state",
-                        "initial.bin",
-                    ],
-                )
-                .is_err()
-            {
-                eprintln!("{name}: PUT unconfirmed. Checking state before retry");
-            }
-            let initial = fs::read(client.dir.join("initial.bin"))?;
-            client.confirm(2, &key, &initial)?;
-            initial
         }
     };
     client.confirm(reader, &key, &expected)?;
@@ -248,13 +399,23 @@ pub fn available(job: &Job, name: &str) -> Result<Deployment> {
     };
     d.build.verify(name)?;
     ensure!(
-        d.kind == "local-preview",
+        matches!(d.kind.as_str(), "local-preview" | "web-container"),
         "contract only. No local preview entrypoint"
     );
     let client = Client {
         job,
         dir: d.build.dir().canonicalize()?,
     };
+    if d.kind == "web-container" {
+        let state = client
+            .get(2, &d.key)?
+            .context("website unavailable. Retry berth deploy")?;
+        ensure!(
+            d.build.files.get("website") == Some(&website::remote(&state)?),
+            "website differs from verified deployment"
+        );
+        return Ok(d);
+    }
     ensure!(
         client.key()? == d.key && client.get(2, &d.key)?.is_some(),
         "deployed state unavailable. Run berth deploy"

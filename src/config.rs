@@ -29,6 +29,9 @@ pub struct Application {
     pub path: PathBuf,
     pub build: Vec<String>,
     pub watch: Vec<PathBuf>,
+    /// Files whose contents must be approved again when edited.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub review: Vec<PathBuf>,
     #[serde(default)]
     pub depends_on: Vec<String>,
 }
@@ -77,7 +80,7 @@ impl Manifest {
                 dir.is_dir() && dir.canonicalize()? == dir,
                 "{name}: missing directory or symlink in path"
             );
-            for watch in &a.watch {
+            for watch in a.watch.iter().chain(&a.review) {
                 let file = dir.join(watch);
                 for p in file.ancestors().take_while(|p| *p != dir) {
                     ensure!(!p.is_symlink(), "{name}: symlink in {}", watch.display());
@@ -154,6 +157,12 @@ impl Manifest {
                 "{name}: expected a nonempty build argv"
             );
             ensure!(!a.watch.is_empty(), "{name}: declare watch inputs");
+            for p in &a.review {
+                ensure!(
+                    a.watch.contains(p),
+                    "{name}: review files must also appear in watch"
+                );
+            }
             for p in std::iter::once(&a.path).chain(&a.watch) {
                 ensure!(!p.as_os_str().is_empty() && p.components().all(|c|matches!(c,std::path::Component::Normal(v) if v!=".berth" && v!=".git")||matches!(c,std::path::Component::CurDir)),"{name}: unsafe path {}",p.display())
             }

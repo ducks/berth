@@ -86,3 +86,24 @@ From the repository root run nix develop .#guestbook -c make test-guestbook.
 This uses two temporary projects, fresh browser contexts and the release
 binary. Screenshots go to target/guestbook. The automated test owns its labs
 and removes both. See docs/configuration.md to adapt another contract.
+
+## Same register in lab Firefox · unreleased
+
+Use a fresh copy of this example and the checkout's guestbook shell.
+Review native/build.py, native/client.js and the npm lock. The build uses
+the host network. Use this manifest consistently from the start.
+
+    berth --file native.toml trust
+    berth --file native.toml up
+    berth --file native.toml open guestbook
+    berth --file native.toml open native --lab-browser
+    berth --file native.toml down
+
+Sign first in the preview and then in the disposable browser. The latter
+uses the TypeScript SDK over the real node socket, with no preview calls.
+It derives the state ID from the same dependency, gets the full key before
+updating and sends a JSON array delta. The website itself has a separate
+ID. Use --headless to check frame loading without an X display. Run
+make test-native at the repository root for an automated write, reload and
+independent GET of both entries. Use make test-guestbook for watch,
+persistence, collision and recovery tests of the original preview.

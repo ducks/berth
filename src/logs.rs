@@ -15,6 +15,7 @@ use std::{
 struct Cursor {
     inode: u64,
     offset: u64,
+    continuation: bool,
 }
 fn read(i: u8, pos: &mut Cursor, tail: Option<usize>, json: bool) -> Result<()> {
     let home = freenet::home(i);
@@ -44,9 +45,11 @@ fn read(i: u8, pos: &mut Cursor, tail: Option<usize>, json: bool) -> Result<()> 
     if m.ino() != pos.inode || m.len() < pos.offset {
         pos.inode = m.ino();
         pos.offset = 0;
+        pos.continuation = false;
     }
     if tail.is_some() {
         pos.offset = m.len().saturating_sub(1024 * 1024);
+        pos.continuation = pos.offset != 0;
     }
     f.seek(SeekFrom::Start(pos.offset))?;
     let mut buffer = VecDeque::new();
@@ -58,6 +61,13 @@ fn read(i: u8, pos: &mut Cursor, tail: Option<usize>, json: bool) -> Result<()> 
             break;
         }
         pos.offset += n as u64;
+        // Never show a suffix whose authorization prefix could have been
+        // lost across the line cap, tail window or separate follow reads.
+        let fragment = pos.continuation || !line.ends_with(b"\n");
+        pos.continuation = !line.ends_with(b"\n");
+        if fragment {
+            line = b"[redacted fragment]".to_vec()
+        }
         if tail == Some(buffer.len()) {
             buffer.pop_front();
         }
@@ -68,22 +78,7 @@ fn read(i: u8, pos: &mut Cursor, tail: Option<usize>, json: bool) -> Result<()> 
     for bytes in buffer {
         let s = String::from_utf8_lossy(&bytes);
         let msg = s.trim_end();
-        let lower = msg.to_ascii_lowercase();
-        let msg = if [
-            "private_key",
-            "private key",
-            "bearer ",
-            "password",
-            "secret=",
-            "token=",
-        ]
-        .iter()
-        .any(|k| lower.contains(k))
-        {
-            "[redacted]"
-        } else {
-            msg
-        };
+        let msg = redact(msg);
         if json {
             writeln!(
                 std::io::stdout(),
@@ -118,5 +113,51 @@ pub fn show(count: u8, index: Option<u8>, tail: usize, follow: bool, json: bool)
         }
         initial = None;
         thread::sleep(Duration::from_millis(400));
+    }
+}
+
+fn redact(msg: &str) -> &str {
+    let lower = msg.to_ascii_lowercase();
+    if [
+        "private_key",
+        "private key",
+        "bearer ",
+        "password",
+        "secret=",
+        "token=",
+        "authorization:",
+        "cookie:",
+        "invitation=",
+        "invite_code",
+        "signing_key",
+        "auth_token",
+        "session=",
+        "access_token",
+        "invitation%3d",
+        "invite=",
+    ]
+    .iter()
+    .any(|k| lower.contains(k))
+    {
+        "[redacted]"
+    } else {
+        msg
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn browser_secrets() {
+        for text in [
+            "GET /?invitation=fixture",
+            "Set-Cookie: fixture",
+            "signing_key = fixture",
+            "Authorization: fixture",
+            "invite_code=fixture",
+        ] {
+            assert_eq!(super::redact(text), "[redacted]");
+        }
+        assert_eq!(super::redact("peer ready"), "peer ready");
     }
 }

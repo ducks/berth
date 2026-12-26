@@ -77,11 +77,17 @@ enum Cmd {
     Deploy { app: Option<String> },
     /// Show built revisions, last verified deployments and active previews
     Apps,
-    /// Start or reuse a local preview in the host browser
+    /// Open a local preview or explicitly launch disposable lab Firefox
     Open {
         app: Option<String>,
         #[arg(long)]
         print_url: bool,
+        /// Use the real Freenet shell in a fresh lab Firefox profile
+        #[arg(long, conflicts_with = "print_url")]
+        lab_browser: bool,
+        /// Check shell and frame loading without a display
+        #[arg(long, requires = "lab_browser")]
+        headless: bool,
     },
     /// Rebuild and deploy on saves until interrupted (JSON Lines)
     Watch { app: Option<String> },
@@ -355,10 +361,15 @@ fn run(cli: Cli) -> Result<()> {
                         short("deployed")
                     );
                     println!("  {} → {}  {}", text("writer"), text("reader"), text("key"));
+                    if row["kind"] == "web-container" {
+                        println!("  Lab Firefox only · berth open --lab-browser")
+                    }
                     if row["listener"] == true {
                         println!("  Preview active")
                     }
-                    if row["inputs_match"] == false {
+                    if row["build_incomplete"] == true {
+                        println!("  Build incomplete. Fix errors and run berth build")
+                    } else if row["inputs_match"] == false {
                         println!("  Inputs changed. Run berth build")
                     }
                     if row["pending"] == true {
@@ -413,7 +424,11 @@ fn main() {
             return;
         }
         eprintln!("berth: {e:#}");
-        std::process::exit(1)
+        let code = e
+            .downcast_ref::<apps::BuildExit>()
+            .and_then(|status| status.0.code())
+            .unwrap_or(1);
+        std::process::exit(code)
     }
 }
 
@@ -632,7 +647,7 @@ fn application(path: &std::path::Path, m: Manifest, cmd: Cmd, json: bool) -> Res
         _ => None,
     };
     ensure!(!m.order(selected)?.is_empty(), "no applications configured");
-    apps::approve(path, &m, matches!(cmd, Cmd::Trust))?;
+    let approval = apps::approve(path, &m, matches!(cmd, Cmd::Trust))?;
     if matches!(cmd, Cmd::Trust) {
         if json {
             println!("{}", json!({"trusted":true}))
@@ -647,13 +662,39 @@ fn application(path: &std::path::Path, m: Manifest, cmd: Cmd, json: bool) -> Res
     } else {
         None
     };
-    let job = apps::Job::new(path, m, selected, !matches!(cmd, Cmd::Build { .. }))?;
+    let job = apps::Job::new(
+        path,
+        m,
+        selected,
+        !matches!(cmd, Cmd::Build { .. }),
+        approval,
+    )?;
     drop(lock);
-    if let Cmd::Open { print_url, .. } = cmd {
+    if let Cmd::Open {
+        print_url,
+        lab_browser,
+        headless,
+        ..
+    } = cmd
+    {
+        if lab_browser {
+            job.browser(headless)?;
+            if json {
+                println!(
+                    "{}",
+                    json!({"schema_version":1,"kind":"web-container","browser_location":"lab","frame_loaded":true,"browser_authority":null})
+                )
+            } else {
+                println!(
+                    "Private Firefox loaded the Freenet frame. Application behavior unverified."
+                )
+            }
+            return Ok(());
+        }
         if !print_url {
             ensure!(
                 env::var_os("DISPLAY").is_some() || env::var_os("WAYLAND_DISPLAY").is_some(),
-                "no display. Use berth open --print-url"
+                "no display. Use --print-url for previews or --lab-browser --headless for websites"
             )
         }
         let url = job.open()?;

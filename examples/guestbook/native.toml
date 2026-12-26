@@ -1,0 +1,16 @@
+schema_version = 1
+[project]
+name = "placeville"
+
+[network]
+nodes = 5
+
+[applications.guestbook]
+build = ["python3", "build.py"]
+watch = ["build.py", "contract/Cargo.toml", "contract/Cargo.lock", "contract/src", "preview.py", "web", "initial.bin", "parameters.bin"]
+
+[applications.native]
+depends_on = ["guestbook"]
+build = ["python3", "native/build.py"]
+watch = ["native/build.py", "native/client.js", "native/package.json", "native/package-lock.json", "web"]
+review = ["native/build.py"]
