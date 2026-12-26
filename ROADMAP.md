@@ -36,17 +36,17 @@ See docs/reviews/milestone-3.md. A cheaper upstream diagnostics API and
 explicit application readiness evidence would enable richer views.
 Traffic metrics, persistent monitoring and lifecycle controls stay out of scope.
 
-## 3.5 · Fault injection and recovery (checkout)
+## 3.5 · Fault injection and recovery (20261226.4.0)
 
 Partition peer traffic, inject latency or packet loss, crash a peer and
 verify recovery. See docs/faults.md.
 
-## 4 · Declarative integration testing (checkout)
+## 4 · Declarative integration testing (20261226.4.0)
 
 Versioned scenarios, convergence, publisher disappearance, application
 invariants, CI reports and a reusable Rust testkit. See docs/scenarios.md.
 
-## 4.5 · Snapshots and reproduction (checkout)
+## 4.5 · Snapshots and reproduction (20261226.4.0)
 
 Stopped lab snapshots, verified restore, portable state, scenario bundles
 and fresh experiment replay. See docs/snapshots.md.

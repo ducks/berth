@@ -9,7 +9,7 @@ without joining the public network.
 Run trusted tools inside the network with `berth exec`, inspect the peer
 graph and forward local development services. See https://berth.getmoist.dev/docs/ for the released workflow.
 
-## Preserve a lab · source checkout
+## Preserve a lab · 20261226.4.0
 
 Stop the network and run `berth snapshot ../checkpoint`. Use
 `berth restore ../checkpoint` in a fresh project of the same size.
@@ -17,7 +17,7 @@ Add `--bundle ../run` to berth test to preserve an experiment, then
 run `berth replay ../run` to repeat the steps on fresh peers.
 **Keep captures private. They include unencrypted keys.** See docs/snapshots.md.
 
-## Test recovery · source checkout
+## Test recovery · 20261226.4.0
 
 Run a five-node partition, verify kernel drops, heal the network and
 restart a crashed peer without touching your active lab.
@@ -71,7 +71,7 @@ Berth 20261226.2.0 adds trusted builds, private contract deployment and a
 browser preview. Get the example from the repository on x86_64 Linux.
 Review examples/guestbook before approving its build.
 
-    git clone --branch v20261226.3.0 https://github.com/ducks/berth.git
+    git clone --branch v20261226.4.0 https://github.com/ducks/berth.git
     cd berth
 
     nix develop .#guestbook -c nu

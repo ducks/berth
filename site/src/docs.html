@@ -91,6 +91,9 @@ make test-raven</code></pre>
   <h3 id="dashboard">Watch the lab · 20261226.3.0</h3>
     <p>Open another terminal in the same project. Run <code>berth top</code> for the live view or <code>berth top --once --json</code> for a single snapshot.</p>
     <p>Press 2 for peers, 3 for applications or 4 for events. Enter shows details. A reader check belongs to the displayed revision. It cannot tell you whether a page is working now. Press q to leave the network running.</p>
+  <h3 id="recovery">Test recovery · 20261226.4.0</h3>
+    <p>Run <code>berth test recovery.toml --bundle ../run</code> with a <a href="{{repo}}/blob/v20261226.4.0/examples/distributed/recovery.toml">five-node scenario {{external}}</a>. Run <code>berth replay ../run</code> to repeat the experiment on fresh peers.</p>
+    <p>Use <code>berth stop</code> and <code>berth snapshot ../checkpoint</code> to preserve an existing lab. Keep captures private. They contain unencrypted keys. See the <a href="{{repo}}/blob/v20261226.4.0/docs/snapshots.md">restore guide {{external}}</a>.</p>
   <h3 id="read-back">Verify a signature</h3>
     <p>Before shutdown, copy the key from <code>berth apps</code>. Replace KEY in the command below. Compare the returned message with your note.</p>
     <pre><code>berth exec --node node-3 -- fdev network execute get KEY --timeout 8</code></pre>

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 20261226.4.0 · 2026-12-26 UTC · Milestones 3.5, 4 and 4.5
 
 * Save and verify stopped labs, restore private state in empty projects and replay self-contained scenario bundles. See docs/snapshots.md.
 * Run isolated TOML scenarios with berth test. Verify peer recovery and contract state, and export JSON or JUnit reports. See docs/scenarios.md.

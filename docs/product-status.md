@@ -17,6 +17,14 @@ Five nodes by default. Commands include init, validate, config, schema,
 doctor, up, start, ps, logs, inspect, peers, topology, exec, forward,
 restart, stop, down and completions.
 
+## Milestones 3.5–4.5 · 20261226.4.0
+
+Use fault and heal for private peer traffic and crash tests. Run TOML
+experiments with test, save private bundles with --bundle and repeat
+the steps with replay. Snapshot a stopped lab with snapshot, check the
+capture with verify and restore into an empty project of the same size.
+Captures contain unencrypted identities. See docs/snapshots.md.
+
 ## Milestone 3 · 20261226.3.0
 
 The terminal dashboard and one-shot snapshots ship with the CLI.

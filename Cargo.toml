@@ -1,6 +1,6 @@
 [package]
 name = "freenet-berth"
-version = "20261226.3.0"
+version = "20261226.4.0"
 edition = "2024"
 rust-version = "1.90"
 homepage = "https://berth.getmoist.dev/"
