@@ -102,7 +102,7 @@ host. See examples/guestbook/README.md for signing, independent retrieval
 and watch. To start just the network use berth up --network-only. Released
 20261226.1.0 binaries predate these additions.
 
-## A real upstream application (unreleased)
+## A real upstream application (since 20261226.3.0)
 
 Review examples/upstream/raven and examples/upstream/fetch.py first.
 In the development checkout use the following from the root.
@@ -124,3 +124,37 @@ For a retained lab use the same shell and run
 Omit --headless on a compatible local X display for interactive Firefox.
 The headless check verifies the shell and frame. The test also verifies
 behavior through a separate peer. Lab ports are private to the namespace.
+
+## Watch a lab in two Nushell terminals
+
+Build this checkout with nix build. From its root in each terminal run
+
+    $env.PATH = ($env.PATH | prepend ($env.PWD | path join result bin))
+
+In terminal one create a disposable project. Keep the printed path handy.
+
+    let lab = (mktemp -d)
+    print $lab
+    cd $lab
+    berth init --name harbor --nodes 3
+    berth up
+
+In terminal two replace LAB with that path.
+
+    cd LAB
+    berth top
+
+Press 2, move to a peer and press Enter. Return with Esc. Run berth stop
+and then berth start in terminal one. The viewer recovers without reconnecting
+by hand. Type q in terminal two, then run
+
+    berth top --json | from json | get nodes
+    berth down --volumes
+
+The last command deletes the disposable lab's data. For an app instead,
+follow examples/upstream/raven/README.md through the reviewed build and up.
+In that project's directory run berth watch in one development shell and
+berth top in another. Save an edit under source/web/src, check 3 for
+the current attempt and last reader, then undo the edit. Stop watch with
+Ctrl-C before tearing down. For a disposable failure and recovery with
+an independent post check, run make test-raven after the documented review.

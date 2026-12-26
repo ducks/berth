@@ -13,7 +13,7 @@ Placeville exercises trusted builds, dependency ordering, verified private
 state contracts, local preview and foreground rebuilds. See
 examples/guestbook/README.md.
 
-## 2.5 · Upstream applications (working tree)
+## 2.5 · Upstream applications (20261226.3.0)
 
 Lab Firefox exercises real web containers. See docs/reviews/milestone-2.5.md
 for Ping, Raven, native Placeville and River. Investigate an upstream
@@ -21,10 +21,13 @@ application-only listener before considering ordinary host browsers.
 Keep the private API boundary. Dependency locks, migrations and a broader
 fixture library remain open.
 
-## 3 · Observability
+## 3 · Observability (20261226.3.0)
 
-Explore stats and contracts commands, richer live topology, metrics,
-structured diagnostics and a Ratatui dashboard.
+berth top joins process and peer diagnostics with recent attempts and
+historical deployments. Plain and JSON snapshots use the same observations.
+See docs/reviews/milestone-3.md. A cheaper upstream diagnostics API and
+explicit application readiness evidence would enable richer views.
+Traffic metrics, persistent monitoring and lifecycle controls stay out of scope.
 
 ## 4 · Distributed testing
 

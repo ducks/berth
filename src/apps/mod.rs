@@ -1,6 +1,7 @@
 //! Host builds and private deployments have separate lifetimes and locks.
-mod build;
-mod deploy;
+pub mod activity;
+pub(crate) mod build;
+pub(crate) mod deploy;
 mod website;
 use crate::{config::Manifest, freenet, preview, runtime, state};
 use anyhow::{Context, Result, bail, ensure};
@@ -144,14 +145,27 @@ impl Job {
                     "build",
                     n,
                     start,
-                    build::run(self, n, self.deps(n)?).map(|b| b.revision),
+                    activity::track(self, n, activity::Phase::Build, None, || {
+                        build::run(self, n, self.deps(n)?).map(|b| b.revision)
+                    }),
                 )?;
             }
         }
         if self.session.is_some() {
             for b in self.validate_builds()? {
                 let n = b.app.clone();
-                event("deploy", &n, Instant::now(), deploy::publish(self, b))?;
+                event(
+                    "deploy",
+                    &n,
+                    Instant::now(),
+                    activity::track(
+                        self,
+                        &n,
+                        activity::Phase::Deploy,
+                        Some(b.revision.clone()),
+                        || deploy::publish(self, b),
+                    ),
+                )?;
             }
         }
         Ok(())

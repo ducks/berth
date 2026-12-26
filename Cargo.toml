@@ -1,6 +1,6 @@
 [package]
 name = "freenet-berth"
-version = "20261226.2.0"
+version = "20261226.3.0"
 edition = "2024"
 rust-version = "1.90"
 homepage = "https://berth.getmoist.dev/"
@@ -22,6 +22,7 @@ include = [
     "/LICENSE",
     "/docs/compatibility.md",
     "/docs/configuration.md",
+    "/docs/reviews/top.json",
     "/docs/getting-started.md",
     "/docs/isolation.md",
     "/docs/troubleshooting.md",
@@ -43,6 +44,8 @@ targets = ["x86_64-unknown-linux-gnu"]
 exclude = ["tests/contract", "examples/guestbook/contract"]
 
 [dependencies]
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm_0_29"] }
+bs58 = "0.5"
 anyhow = "1"
 clap = {version="4", features=["derive"]}
 clap_complete = "4"

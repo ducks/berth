@@ -264,3 +264,89 @@ echo css > "$BERTH_OUT/website/my assets/index.css"
         );
     }
 }
+
+#[test]
+fn failed_attempt_is_sanitized_and_optional() {
+    let tmp = tempdir().unwrap();
+    let d = project(tmp.path());
+    fs::write(
+        d.join("make it"),
+        "printf 'SyntaxError: CANARY\\033]52;c;private\\007' >&2; exit 13",
+    )
+    .unwrap();
+    call(&d, &["top", "--once"], true);
+    assert!(!d.join(".berth").exists());
+    call(&d, &["trust"], true);
+    call(&d, &["build"], false);
+    let history = d.join(".berth/builds/activity-v1");
+    let raw = call(&d, &["top", "--once", "--json"], true);
+    let plain = call(&d, &["top", "--once"], true);
+    for report in [&plain, &raw, &fs::read_to_string(&history).unwrap()] {
+        for token in ["CANARY", "private", "\\u001b", "\x1b", "make it"] {
+            assert!(!report.contains(token))
+        }
+    }
+    let s: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    let b = &s["applications"][0]["build"];
+    assert_eq!(b["reason"], "syntax");
+    assert_eq!(b["exit_code"], 13);
+    assert!(plain.contains("syntax error"));
+    fs::write(&history, "CANARY").unwrap();
+    let s: serde_json::Value = serde_json::from_str(&call(&d, &["top", "--json"], true)).unwrap();
+    assert_eq!(s["sources"]["activity"], "failed");
+    assert!(s["applications"][0]["build"].is_null());
+    fs::remove_file(&history).unwrap();
+    symlink(d.join("make it"), &history).unwrap();
+    assert_eq!(
+        command(&d).arg("build").output().unwrap().status.code(),
+        Some(13)
+    );
+    assert!(history.is_symlink());
+}
+
+#[test]
+fn pending_revision_never_inherits_reader_evidence() {
+    use curve25519_dalek::montgomery::MontgomeryPoint;
+    use serde_json::{Value, json};
+    let tmp = tempdir().unwrap();
+    let d = project(tmp.path());
+    call(&d, &["ps"], true);
+    let base = d.join(".berth/nodes/node-1");
+    fs::create_dir_all(base.join("data/secrets")).unwrap();
+    fs::create_dir_all(base.join("apps")).unwrap();
+    let secret = [42; 32];
+    fs::write(
+        base.join("data/secrets/transport_keypair"),
+        hex::encode(secret),
+    )
+    .unwrap();
+    let gateway = format!(
+        "127.0.0.1:31001,{}",
+        hex::encode(MontgomeryPoint::mul_base_clamped(secret).as_bytes())
+    );
+    for (byte, ext) in [(3, "json"), (4, "pending")] {
+        let files = json!({"website":hex::encode([byte;32])});
+        use sha2::{Digest, Sha256};
+        let revision = hex::encode(Sha256::digest(serde_json::to_vec(&files).unwrap()));
+        let record = json!({
+          "version":1,"gateway":gateway,"key":bs58::encode([byte;32]).into_string(),
+          "writer":"node-2","reader":"node-3","kind":"web-container",
+          "verified_at":12345,"versions":["CANARY"],
+          "build":{"version":1,"app":"a","revision":revision,"inputs":"CANARY",
+                   "dependencies":{},"tools":{},"files":files}});
+        fs::write(base.join(format!("apps/a.{ext}")), record.to_string()).unwrap();
+    }
+    let raw = call(&d, &["top", "--json"], true);
+    assert!(!raw.contains("CANARY"));
+    assert!(!raw.contains(&hex::encode(secret)));
+    let s: Value = serde_json::from_str(&raw).unwrap();
+    let a = &s["applications"][0];
+    assert_eq!(a["deployed"]["verified_at_s"], 12345);
+    assert_eq!(a["deployed"]["browser_location"], "lab");
+    assert!(a["pending"]["key"].is_string());
+    assert_ne!(a["pending"]["key"], a["deployed"]["key"]);
+    assert_ne!(a["pending"]["revision"], a["deployed"]["revision"]);
+    assert!(a["pending"]["reader"].is_null());
+    assert!(a["pending"]["verified_at_s"].is_null());
+    assert!(a["available"].is_null());
+}

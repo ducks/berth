@@ -4,8 +4,8 @@ use build::Build;
 pub(super) const VOLUME: &str = ".berth/nodes/node-1/apps";
 #[derive(Serialize, Deserialize)]
 pub struct Deployment {
-    version: u8,
-    gateway: String,
+    pub(crate) version: u8,
+    pub(crate) gateway: String,
     pub key: String,
     pub build: Build,
     pub writer: String,

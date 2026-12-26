@@ -96,3 +96,9 @@ test-website: release ## Real website recovery, independent projects and Firefox
 	timeout -k 40s 360s python3 tests/integration/website.py
 
 test-compatibility: test-website test-freenet test-guestbook test-ping test-raven test-native ## Core real suite, River experiment separate
+
+.PHONY: test-top measure-top
+test-top: release ## Observe two real labs and verify PTY recovery
+	timeout -k 40s 240s python3 -E tests/integration/top.py
+measure-top: release ## Compare a minute without and with the dashboard
+	timeout -k 40s 400s python3 -E tests/integration/top.py --measure

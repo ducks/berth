@@ -71,7 +71,7 @@ berth down</code></pre>
     <div class="split">
       <div><h3>Available since 20261226.2.0</h3>
         <p>Review the Placeville example before approving its host build. The preview writes to a real private contract through node-2. See <code>examples/guestbook/README.md</code> or <a href="#read-back">read it from node-3</a>.</p>
-        <p>The CLI includes the application commands. Get the <a href="https://github.com/ducks/berth/tree/v20261226.2.0/examples/guestbook">example and build instructions</a> from the repository. Native Freenet web containers remain separate from this preview.</p>
+        <p>The CLI includes the application commands. Get the <a href="https://github.com/ducks/berth/tree/v20261226.3.0/examples/guestbook">example and build instructions</a> from the repository. Native Freenet web containers remain separate from this preview.</p>
       </div>
       <div class="panel"><div class="bar">From the repository root</div>
         <pre><code>nix develop .#guestbook -c nu
@@ -81,13 +81,16 @@ berth open
 berth down</code></pre>
       </div>
     </div>
-  <h3 id="lab-browser">Lab Firefox · unreleased</h3>
-    <p>In the Milestone 2.5 checkout, Raven posts through its own browser client. A separate peer reads the post. Firefox runs inside the private network. Your ordinary browser cannot use its node URL.</p>
+  <h3 id="lab-browser">Lab Firefox · 20261226.3.0</h3>
+    <p>Raven posts through its own browser client. A separate peer reads the post. Firefox runs inside the private network. Your ordinary browser cannot use its node URL.</p>
     <p>Review the Raven example and fetch script first. Enter the development shell from the repository root, fetch the pinned source and review it before running the test. Builds use your host network and filesystem.</p>
     <pre><code>nix develop .#guestbook -c nu
 make fetch-raven
 # Review examples/upstream/raven/source
 make test-raven</code></pre>
+  <h3 id="dashboard">Watch the lab · 20261226.3.0</h3>
+    <p>Open another terminal in the same project. Run <code>berth top</code> for the live view or <code>berth top --once --json</code> for a single snapshot.</p>
+    <p>Press 2 for peers, 3 for applications or 4 for events. Enter shows details. A reader check belongs to the displayed revision. It cannot tell you whether a page is working now. Press q to leave the network running.</p>
   <h3 id="read-back">Verify a signature</h3>
     <p>Before shutdown, copy the key from <code>berth apps</code>. Replace KEY in the command below. Compare the returned message with your note.</p>
     <pre><code>berth exec --node node-3 -- fdev network execute get KEY --timeout 8</code></pre>

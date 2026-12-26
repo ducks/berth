@@ -40,6 +40,17 @@ fn index(s: &str) -> Result<u8, String> {
 }
 #[derive(Subcommand)]
 enum Cmd {
+    /// Observe this lab without changing its lifecycle. JSON implies --once.
+    Top {
+        /// Print one snapshot without terminal controls.
+        #[arg(long)]
+        once: bool,
+        /// Use ASCII separators.
+        #[arg(long)]
+        ascii: bool,
+        #[arg(long,default_value="dark",value_parser=["dark","light","mono"])]
+        theme: String,
+    },
     /// Create a manifest and ignore local runtime files
     Init {
         #[arg(long)]
@@ -199,6 +210,12 @@ fn run(cli: Cli) -> Result<()> {
     let cwd = env::current_dir()?;
     let json = cli.json;
     match cli.command {
+        Cmd::Top { once, ascii, theme } => {
+            let path = config::discover(&cwd, cli.file.as_deref()).map_err(|_| {
+                anyhow::anyhow!("no berth.toml found. Run berth init or specify --file")
+            })?;
+            return berth::top::run(&path, once, json, &theme, ascii);
+        }
         Cmd::Init { name, nodes } => {
             let p = cwd.join(cli.file.unwrap_or_else(|| "berth.toml".into()));
             config::init(&p, name, nodes)?;

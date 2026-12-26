@@ -76,7 +76,15 @@ os.execv(real,[real,*sys.argv[1:]])
         assert (root/"updated").exists()
         partial = row(a)
         assert partial["pending"] and partial["deployed"] == one["deployed"]
+        app, = json.loads(run(a, "top", "--json"))["applications"]
+        assert app["deployed"]["revision"] == one["deployed"]
+        assert app["pending"]["revision"] == partial["built"]
+        assert app["pending"]["verified_at_s"] is None and app["pending"]["reader"] is None
+        assert app["deploy"]["result"] == "failed"
         run(a,"deploy")
+        app, = json.loads(run(a, "top", "--json"))["applications"]
+        assert app["pending"] is None and app["deployed"]["revision"] == partial["built"]
+        assert app["deploy"]["result"] == "ok" and app["available"] is None
         assert row(a)["key"] == one["key"] and not row(a)["pending"]
         assert row(a)["deployed"] == partial["built"]
         run(a,"down","--volumes")

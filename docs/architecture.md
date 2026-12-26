@@ -153,3 +153,21 @@ watch can update a website. Neither the existing PID 1 protocol nor the
 preview listener is involved in serving native assets. The browser reads
 from the real node. Browser actions and app-specific assertions belong in
 the example tests.
+
+## Passive observation
+
+src/top/mod.rs projects one Snapshot for the terminal and both one-shot
+formats. It bypasses lifecycle acquisition, automatic trust and artifact
+revalidation. The nonblocking client in runtime.rs authenticates the same
+supervisor as other commands and submits one Inspect. Graph interprets
+the resulting peer diagnostics for all views. Log cursors stay inside
+the viewer. A scoped collector exchanges a latest value and one pending
+refresh with the terminal thread. The terminal guard restores the screen
+on return or unwind. The supervisor owns and reaps diagnostic children.
+
+Host build and deploy writers already serialize through apps.lock.
+src/apps/activity.rs atomically replaces .berth/builds/activity-v1 at
+attempt boundaries. That journal is optional, separate from publication
+records and never used for a lifecycle decision. Output is forwarded to
+the original diagnostic stream while classifying a small set of compiler
+errors. No application arguments or output are persisted there.

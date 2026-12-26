@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased · Milestone 2.5
+## 20261226.3.0 · 2026-12-26 UTC · Milestones 2.5 and 3
+
+### Dashboard
+
+* Add a read-only Ratatui viewer and plain and JSON snapshots via berth top.
+* Report directional diagnostics, recent log severity counts and build
+  outcomes alongside revision-specific independent checks. Keep build
+  failure categories and exit codes in a bounded project journal.
+* Add real two-lab and terminal tests plus Raven recovery and River privacy checks.
+
+### Upstream applications
 
 * Stage websites and optional packaged delegates. Reconcile private signed
   publications and compare retrieved assets through two peers.

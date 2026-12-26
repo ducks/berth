@@ -17,6 +17,15 @@ Five nodes by default. Commands include init, validate, config, schema,
 doctor, up, start, ps, logs, inspect, peers, topology, exec, forward,
 restart, stop, down and completions.
 
+## Milestone 3 · 20261226.3.0
+
+The terminal dashboard and one-shot snapshots ship with the CLI.
+Run berth top, berth top
+--once or berth top --json from an initialized lab. A failed Raven build
+can appear alongside the earlier verified website. The observation never
+confirms that a page is currently serving. See docs/reviews/top.json for
+one recorded three-peer lab. Peer counts and links vary across runs.
+
 ## Recorded example
 
 Release-mode local run, explicit five-node verification project. The
@@ -45,10 +54,10 @@ deploy, apps, open and watch. See examples/guestbook/README.md.
 Chromium submitted an entry through a local preview to node-2. A separate
 fdev client read the exact entry via node-3 and Firefox loaded it in a
 new session. This verifies a private state contract and a preview.
-The release contains no native browser launcher.
+The 20261226.2.0 release predates the lab Firefox launcher.
 The CLI ships on crates.io. The example and its Nix shell ship in the repository.
 
-## Working tree · 2.5
+## Milestone 2.5 · 20261226.3.0
 
 Firefox inside the private network can load the real Freenet shell.
 Raven wrote a post and another peer returned it. Two distinct River
