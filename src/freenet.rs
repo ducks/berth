@@ -35,33 +35,65 @@ pub fn checked(cmd: &mut Command, budget: Duration) -> Result<String> {
     f.rewind()?;
     let mut s = String::new();
     f.take(65536).read_to_string(&mut s)?;
+    // fdev output can include tokens or terminal controls. Preserve the
+    // exit status without embedding arbitrary subprocess output in JSON.
+    if !status.success()
+        && cmd
+            .get_args()
+            .any(|a| a == "diagnostics" || a == "--version")
+    {
+        bail!(
+            "{:?} {status}. Check berth logs and runtime compatibility",
+            cmd.get_program()
+        );
+    }
     ensure!(status.success(), "{:?} {status}: {s}", cmd.get_program());
     Ok(s)
 }
-pub fn versions() -> Result<Vec<String>> {
+pub const TOOLS: [(&str, &str, &str); 2] = [
+    ("freenet", "Freenet version: ", "1.0.0"),
+    ("fdev", "Freenet Development Tool ", "0.3.344"),
+];
+
+fn classify(line: &str, prefix: &str, tested: &str) -> Result<String> {
+    let v = line
+        .strip_prefix(prefix)
+        .and_then(|s| s.split_whitespace().next())
+        .context("unsupported version banner")?;
+    let parse = |s: &str| -> Result<[u32; 3]> {
+        let parts = s
+            .split('.')
+            .map(str::parse)
+            .collect::<Result<Vec<_>, _>>()?;
+        parts
+            .try_into()
+            .map_err(|_| anyhow::anyhow!("expected numeric major.minor.patch"))
+    };
+    ensure!(
+        parse(v)? >= parse(tested)?,
+        "unsupported {v}, minimum supported {tested}. Use nix develop"
+    );
+    Ok(format!(
+        "{v} ({})",
+        if v == tested { "tested" } else { "unverified" }
+    ))
+}
+pub fn version((exe, prefix, tested): (&str, &str, &str)) -> Result<String> {
     let home = tempfile::tempdir()?;
-    [
-        ("freenet", "Freenet version: 1.0.0"),
-        ("fdev", "Freenet Development Tool 0.3.344"),
-    ]
-    .into_iter()
-    .map(|(exe, expected)| {
-        let out = checked(
-            program(exe)?
-                .env_clear()
-                .env("HOME", home.path())
-                .current_dir(home.path())
-                .arg("--version"),
-            Duration::from_secs(3),
-        )?;
-        let line = out.lines().next().unwrap_or_default();
-        ensure!(
-            line == expected || line.starts_with(&format!("{expected} (")),
-            "expected {expected}, got {line}"
-        );
-        Ok(line.into())
-    })
-    .collect()
+    let out = checked(
+        program(exe)?
+            .env_clear()
+            .env("HOME", home.path())
+            .current_dir(home.path())
+            .arg("--version"),
+        Duration::from_secs(3),
+    )?;
+    let v = classify(out.lines().next().unwrap_or_default(), prefix, tested)
+        .with_context(|| format!("{exe} version"))?;
+    Ok(format!("{exe} {v}"))
+}
+pub fn versions() -> Result<Vec<String>> {
+    TOOLS.into_iter().map(version).collect()
 }
 pub fn home(i: u8) -> PathBuf {
     PathBuf::from(NODES).join(format!("node-{i}"))
@@ -98,6 +130,12 @@ pub struct Observation {
     pub api: u16,
     pub udp: u16,
     pub uptime_secs: u64,
+    #[serde(default)]
+    pub peer_id: Option<String>,
+    #[serde(default)]
+    pub observed_at_ms: Option<u64>,
+    #[serde(default)]
+    pub peer_ids: std::collections::BTreeMap<u16, String>,
     pub peers: Option<Vec<u16>>,
     pub error: Option<String>,
 }
@@ -167,6 +205,9 @@ impl Node {
             started: Instant::now(),
         })
     }
+    pub fn pid(&self) -> u32 {
+        self.child.id()
+    }
     pub fn alive(&mut self) -> Result<bool> {
         Ok(self.child.try_wait()?.is_none())
     }
@@ -202,11 +243,24 @@ impl Node {
             udp: udp(i),
             uptime_secs: self.started.elapsed().as_secs(),
             error: probe.as_ref().err().map(|e| format!("{e:#}")),
-            peers: probe.ok(),
+            observed_at_ms: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()
+                .map(|d| d.as_millis() as u64),
+            peer_id: probe.as_ref().ok().map(|d| d.id.clone()),
+            peers: probe
+                .as_ref()
+                .ok()
+                .map(|d| d.peers.keys().copied().collect()),
+            peer_ids: probe.map(|d| d.peers).unwrap_or_default(),
         })
     }
 }
-fn diagnose(i: u8, budget: Duration) -> Result<Vec<u16>> {
+struct Diagnostic {
+    id: String,
+    peers: std::collections::BTreeMap<u16, String>,
+}
+fn diagnose(i: u8, budget: Duration) -> Result<Diagnostic> {
     let base = home(i).canonicalize()?;
     let out = checked(
         program("fdev")?
@@ -218,7 +272,7 @@ fn diagnose(i: u8, budget: Duration) -> Result<Vec<u16>> {
     )?;
     parse(i, &out)
 }
-fn parse(i: u8, out: &str) -> Result<Vec<u16>> {
+fn parse(i: u8, out: &str) -> Result<Diagnostic> {
     ensure!(
         out.contains(&format!("Listening Address: 127.0.0.1:{}\n", udp(i))),
         "unexpected diagnostic identity for node-{i}"
@@ -228,47 +282,47 @@ fn parse(i: u8, out: &str) -> Result<Vec<u16>> {
         .find_map(|l| l.trim().strip_prefix("Active connections: "))
         .context("missing connection count")?
         .parse()?;
-    let peers: Vec<u16> = out
+    let id = out
         .lines()
+        .find_map(|l| l.trim().strip_prefix("Peer ID: "))
+        .context("missing peer ID")?;
+    let valid =
+        |s: &str| !s.is_empty() && s.len() <= 128 && s.bytes().all(|c| c.is_ascii_alphanumeric());
+    ensure!(valid(id), "invalid peer ID");
+    let mut peers = std::collections::BTreeMap::new();
+    // A second table of contract states follows the first blank line.
+    for row in out
+        .lines()
+        .skip_while(|l| !l.contains("Active connections:"))
+        .take_while(|l| !l.trim().is_empty())
         .filter(|l| l.starts_with('|'))
-        .filter_map(|l| {
-            l.split('|')
-                .nth(2)?
-                .trim()
-                .strip_prefix("127.0.0.1:")?
-                .parse()
-                .ok()
-        })
-        .collect();
+    {
+        let mut fields = row.split('|').skip(1).map(str::trim);
+        let key = fields.next().context("missing peer")?;
+        if key == "Peer ID" {
+            continue;
+        }
+        let addr = fields
+            .next()
+            .and_then(|v| v.strip_prefix("127.0.0.1:"))
+            .context("unexpected non-local peer")?
+            .parse()?;
+        ensure!(
+            valid(key) && peers.insert(addr, key.to_owned()).is_none(),
+            "duplicate or invalid peer"
+        );
+    }
     ensure!(
         count == peers.len(),
-        "unexpected peer table, expected {count} local addresses"
+        "incomplete diagnostics, expected {count} peers"
     );
-    Ok(peers)
+    Ok(Diagnostic {
+        id: id.to_owned(),
+        peers,
+    })
 }
 pub fn connected(nodes: &[Observation]) -> bool {
-    let Some(first) = nodes.first() else {
-        return false;
-    };
-    let mut seen = std::collections::HashSet::from([first.udp]);
-    for _ in nodes {
-        for n in nodes {
-            let Some(peers) = &n.peers else { return false };
-            for p in peers {
-                if !nodes.iter().any(|o| o.udp == *p) {
-                    return false;
-                }
-                if seen.contains(&n.udp)
-                    && nodes.iter().any(|o| {
-                        o.udp == *p && o.peers.as_ref().is_some_and(|ps| ps.contains(&n.udp))
-                    })
-                {
-                    seen.insert(*p);
-                }
-            }
-        }
-    }
-    seen.len() == nodes.len() && nodes.len() > 1
+    crate::graph::Graph::new(nodes).connected
 }
 pub fn stop(nodes: &mut [Node], timeout: Duration) -> Result<()> {
     for node in nodes.iter_mut() {
@@ -309,6 +363,9 @@ mod tests {
             api: api(i),
             udp: udp(i),
             uptime_secs: 0,
+            observed_at_ms: None,
+            peer_id: Some(i.to_string()),
+            peer_ids: peers.iter().map(|&i| (udp(i), i.to_string())).collect(),
             peers: Some(peers.iter().copied().map(udp).collect()),
             error: None,
         }
@@ -327,11 +384,62 @@ mod tests {
     }
     #[test]
     fn diagnostics_require_identity_and_complete_table() {
-        let s = "  Listening Address: 127.0.0.1:31001\n  Active connections: 1\n| key | 127.0.0.1:31002 |";
-        assert_eq!(parse(1, s).unwrap(), vec![31002]);
+        let s = "  Peer ID: abc\n  Listening Address: 127.0.0.1:31001\n  Active connections: 1\n| key | 127.0.0.1:31002 |";
+        assert_eq!(parse(1, s).unwrap().peers[&31002], "key");
+        assert!(
+            parse(
+                1,
+                &format!("{s}\n\nContract States:\n| Contract Key | Subscribers |")
+            )
+            .is_ok()
+        );
         assert!(parse(2, s).is_err());
         assert!(parse(1, &s.replace("31002", "bad")).is_err());
         assert!(parse(1, "healthy").is_err());
+    }
+    #[test]
+    fn topology_observations() {
+        use crate::graph::Graph;
+        let mut ring = [obs(1, &[2, 3, 2]), obs(2, &[3, 1]), obs(3, &[1, 2])];
+        let graph = Graph::new(&ring);
+        assert!(graph.connected);
+        assert_eq!(graph.edges.len(), 3);
+        assert_eq!(graph.adjacency["node-1"].len(), 2);
+        ring.reverse();
+        for dot in [true, false] {
+            assert_eq!(graph.diagram(dot), Graph::new(&ring).diagram(dot));
+        }
+        ring[0].peers = None;
+        let missing = Graph::new(&ring);
+        assert!(!missing.connected && missing.diagram(false).contains("(missing)"));
+        assert_eq!(missing.components.len(), 2);
+        let mut split = [obs(1, &[2]), obs(2, &[1, 3]), obs(3, &[4]), obs(4, &[3])];
+        let g = Graph::new(&split);
+        assert!(!g.connected && g.asymmetric.len() == 1 && g.components.len() == 2);
+        split[1].peer_id = Some("1".into());
+        assert!(!Graph::new(&split).unexpected.is_empty());
+        let mut n = obs(1, &[]);
+        n.name = "a\"b]".into();
+        let isolated = Graph::new(&[n]);
+        assert!(!isolated.connected);
+        assert!(isolated.diagram(true).contains(r#"a\"b]"#));
+        assert!(isolated.diagram(false).contains("a#34;b#93;"));
+    }
+    #[test]
+    fn banners() {
+        assert!(
+            classify("v 1.0.0 (a)", "v ", "1.0.0")
+                .unwrap()
+                .contains("tested")
+        );
+        assert!(
+            classify("v 1.0.10", "v ", "1.0.0")
+                .unwrap()
+                .contains("unverified")
+        );
+        for v in ["v 1.0", "v 1.0.0-beta", "v 0.9.9", "unknown"] {
+            assert!(classify(v, "v ", "1.0.0").is_err());
+        }
     }
     #[test]
     fn unique_ports() {

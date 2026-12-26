@@ -6,8 +6,8 @@ Berth is a declarative local development environment for Freenet applications.
 Put a network in `berth.toml`, run `berth up`, and query real Freenet peers
 without joining the public network.
 
-This is the first Linux implementation. It manages nodes and verifies their
-connections. Application builds and deployment are future work. A separate
+This development checkout includes Milestone 1.5 developer access.
+Use the checkout's Nix build for these unreleased commands. Application builds and deployment are future work. A separate
 integration test exercises a real Wasm contract across peers.
 
 ## Install
@@ -54,6 +54,10 @@ berth validate
 berth doctor
 berth up
 berth ps --json
+berth exec --node node-2 -- fdev query
+berth peers
+berth inspect
+berth topology --format mermaid
 berth logs --tail 5
 berth restart --node node-2
 berth stop
@@ -82,7 +86,9 @@ isolation = "local"
 |---|---|
 | Prepare | init, validate, config, schema, doctor |
 | Run | up, start (alias), restart, restart --node node-2 |
-| Inspect | ps, logs -f, logs --node node-1 --tail 20 |
+| Inspect | ps, inspect, peers, topology --format dot, logs -f |
+| Enter | exec -- sh, exec --node node-3 -- fdev query |
+| Relay an app | forward --port 8080, forward --list, forward --stop HOST_PORT |
 | End | stop, down, down --volumes |
 | Shell | completions bash, completions nushell, --help |
 
@@ -94,9 +100,11 @@ contracts and logs**, including persistent ones. Source and manifest stay.
 ## Boundaries
 
 Every network has its own loopback device, gateway, data and PID namespace.
-The CLI waits for a connected graph based on fdev responses. Ports shown by
-ps are inside that namespace. A host browser cannot open them directly.
-There is no host port forwarding, global daemon or automatic public fallback.
+The CLI waits for a connected graph based on fdev responses. **Ports shown by ps live inside the network namespace.** Use exec to
+reach a node. Use forward only for a trusted development service on TCP
+8000–8999. It opens a foreground host loopback listener. Native node
+APIs stay private. Freenet browser applications still need verification.
+There is no global daemon or public fallback.
 Run only trusted local binaries in trusted projects. The filesystem is shared.
 See docs/isolation.md and docs/troubleshooting.md.
 
@@ -114,9 +122,12 @@ Check CHANGELOG.md for compatibility changes. The manifest's
 nix develop
 make help
 make ci
+make demo
 make test-freenet
 ```
 
+See docs/getting-started.md for Your first five minutes with Berth and
+examples/developer-workflow for a real disposable demonstration.
 Start with examples/minimal or examples/five-node. See docs/configuration.md,
 docs/architecture.md, docs/development.md and docs/research/summary.md.
 ROADMAP.md covers application lifecycle, observability and testing.

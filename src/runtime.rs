@@ -1,12 +1,15 @@
 //! PID 1 keeps exclusive ownership of all Child handles. No client signals stored PIDs.
+use crate::access::Forward;
 use crate::{
     config::Manifest,
     freenet::{self, Node, Observation},
     state,
 };
 use anyhow::{Context, Result, bail, ensure};
+use nix::poll::{PollFd, PollFlags, poll};
 use nix::sys::socket::{getsockopt, sockopt::PeerCredentials};
 use serde::{Deserialize, Serialize};
+use std::os::fd::{AsFd, OwnedFd};
 use std::{
     env, fs,
     io::{self, BufRead, BufReader, Read, Write},
@@ -22,6 +25,10 @@ const TICK: Duration = Duration::from_millis(120);
 pub struct Status {
     pub status: String,
     pub supervisor_pid: Option<i32>,
+    #[serde(default)]
+    pub forwards: Vec<Forward>,
+    #[serde(default)]
+    pub versions: Vec<String>,
     pub nodes: Vec<Observation>,
 }
 impl Status {
@@ -29,6 +36,8 @@ impl Status {
         Self {
             status: name.into(),
             nodes: vec![],
+            forwards: vec![],
+            versions: vec![],
             supervisor_pid: None,
         }
     }
@@ -38,6 +47,13 @@ enum Action {
     Inspect,
     Stop,
     Restart(u8),
+    Attach {
+        protocol: u8,
+        manifest: Manifest,
+        node: u8,
+        forward: Option<Forward>,
+    },
+    Unregister(u16),
 }
 #[derive(Serialize, Deserialize)]
 struct Request {
@@ -94,13 +110,10 @@ fn isolate() -> Result<()> {
     );
     Ok(())
 }
-pub fn doctor() -> Result<Vec<String>> {
-    let mut versions = freenet::versions()?;
+pub fn probe() -> Result<()> {
     freenet::checked(&mut namespace("__probe")?, Duration::from_secs(6))
-        .context("need setsid, unshare, ip and unprivileged user/network/PID namespaces")?;
-    versions.push("isolated loopback namespace verified".into());
-    tempfile::tempfile_in(".").context("project directory not writable")?;
-    Ok(versions)
+        .context("need setsid, unshare, ip and unprivileged user/network/PID/mount namespaces. Check local namespace policy and nix develop")?;
+    Ok(())
 }
 fn snapshot(nodes: &mut [Node], deadline: Instant) -> Result<Status> {
     let observed = thread::scope(|scope| {
@@ -127,6 +140,8 @@ fn snapshot(nodes: &mut [Node], deadline: Instant) -> Result<Status> {
         }
         .into(),
         nodes: observed,
+        forwards: vec![],
+        versions: vec![],
         supervisor_pid: None,
     })
 }
@@ -157,6 +172,7 @@ fn ready(nodes: &mut [Node], end: Instant, gateway: bool, starting: bool) -> Res
 fn handle(nodes: &mut [Node], request: &Request) -> Result<Status> {
     let budget = Duration::from_secs(request.seconds.clamp(1, 3600));
     match request.action {
+        Action::Attach { .. } | Action::Unregister(_) => bail!("invalid dispatch"),
         Action::Inspect => snapshot(nodes, Instant::now() + budget),
         Action::Stop => {
             freenet::stop(nodes, budget)?;
@@ -173,31 +189,165 @@ fn handle(nodes: &mut [Node], request: &Request) -> Result<Status> {
         }
     }
 }
-fn serve(nodes: &mut [Node], listener: UnixListener) -> Result<()> {
+type Links = Vec<(Forward, UnixStream)>;
+
+fn disconnect(stream: &UnixStream) -> Result<()> {
+    stream.shutdown(std::net::Shutdown::Write)?;
+    let mut eof = [0];
+    ensure!(
+        stream.take(1).read(&mut eof)? == 0,
+        "invalid forward acknowledgement"
+    );
+    Ok(())
+}
+fn dispatch(
+    nodes: &mut [Node],
+    manifest: &Manifest,
+    links: &mut Links,
+    req: &Request,
+) -> Result<Status> {
+    match &req.action {
+        Action::Attach {
+            protocol,
+            manifest: expected,
+            node,
+            forward,
+        } => {
+            ensure!(
+                *protocol == 1 && expected == manifest,
+                "stale runtime configuration or protocol. Restart Berth"
+            );
+            let n = nodes
+                .iter_mut()
+                .find(|n| n.index == *node)
+                .context("unknown node")?;
+            ensure!(
+                n.alive()?,
+                "node-{node} exited. Run berth restart --node node-{node}"
+            );
+            if let Some(f) = forward {
+                ensure!(
+                    links.len() < 32
+                        && f.node == *node
+                        && (8000..=8999).contains(&f.port)
+                        && !links.iter().any(|(old, _)| old.local_port == f.local_port),
+                    "invalid or duplicate forward, or 32 forwards already active"
+                );
+            }
+            Ok(Status::idle("attached"))
+        }
+        Action::Unregister(id) => {
+            let pos = links
+                .iter()
+                .position(|(f, _)| f.local_port == *id)
+                .context("no such forward")?;
+            disconnect(&links.remove(pos).1)?;
+            Ok(Status::idle("removed"))
+        }
+        Action::Stop => {
+            // Signal every listener before draining nodes. Do not multiply
+            // the shutdown deadline by the number of unresponsive clients.
+            for (_, stream) in links.drain(..) {
+                if let Err(e) = stream.shutdown(std::net::Shutdown::Write) {
+                    eprintln!("forward disconnect: {e}");
+                }
+            }
+            handle(nodes, req)
+        }
+        _ => handle(nodes, req),
+    }
+}
+
+// PID 1 adopts orphaned grandchildren, including background tasks from exec.
+// Never steal a Child wait status from the node adapter or an in-flight probe.
+fn reap(nodes: &mut [Node]) -> Result<()> {
+    let mut managed = vec![];
+    for n in nodes {
+        if n.alive()? {
+            managed.push(n.pid());
+        }
+    }
+    for word in fs::read_to_string("/proc/self/task/1/children")?.split_whitespace() {
+        let pid = word.parse::<u32>()?;
+        if !managed.contains(&pid) {
+            use nix::sys::wait::{WaitPidFlag, waitpid};
+            match waitpid(
+                nix::unistd::Pid::from_raw(pid as i32),
+                Some(WaitPidFlag::WNOHANG),
+            ) {
+                Ok(_) | Err(nix::errno::Errno::ECHILD | nix::errno::Errno::EINTR) => {}
+                Err(e) => return Err(e.into()),
+            }
+        }
+    }
+    Ok(())
+}
+fn serve(
+    nodes: &mut [Node],
+    listener: UnixListener,
+    manifest: &Manifest,
+    versions: Vec<String>,
+) -> Result<()> {
     listener.set_nonblocking(true)?;
+    let mut links = Links::new();
     loop {
-        for n in nodes.iter_mut() {
-            n.alive()?;
+        reap(nodes)?;
+        let mut fds = [PollFd::new(listener.as_fd(), PollFlags::POLLIN)];
+        // wait_timeout installs a SIGCHLD handler. A node crash or an
+        // adopted child exiting interrupts poll and is a reason to reap.
+        match poll(&mut fds, 500u16) {
+            Ok(0) | Err(nix::errno::Errno::EINTR) => continue,
+            Ok(_) => {}
+            Err(e) => return Err(e.into()),
         }
         let (mut stream, _) = match listener.accept() {
             Ok(s) => s,
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                thread::sleep(Duration::from_millis(250));
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+                ) =>
+            {
                 continue;
             }
             Err(e) => return Err(e.into()),
         };
+        links.retain(|(_, s)| {
+            matches!(
+                poll(&mut [PollFd::new(s.as_fd(), PollFlags::POLLIN)], 0u16),
+                Ok(0) | Err(nix::errno::Errno::EINTR)
+            )
+        });
         stream.set_read_timeout(Some(Duration::from_secs(2)))?;
         stream.set_write_timeout(Some(Duration::from_secs(2)))?;
-        let Ok(req) = serde_json::from_reader::<_, Request>((&stream).take(1024)) else {
+        let mut line = String::new();
+        if BufReader::new((&stream).take(4096))
+            .read_line(&mut line)
+            .is_err()
+        {
+            continue;
+        }
+        let Ok(req) = serde_json::from_str::<Request>(&line) else {
             continue;
         };
-        let reply = handle(nodes, &req).map_err(|e| format!("{e:#}"));
-        if let Err(e) = serde_json::to_writer(&mut stream, &reply) {
-            eprintln!("client disconnected: {e}");
-        }
+        let reply = dispatch(nodes, manifest, &mut links, &req)
+            .map(|mut s| {
+                s.forwards = links.iter().map(|(f, _)| *f).collect();
+                s.versions = versions.clone();
+                s
+            })
+            .map_err(|e| format!("{e:#}"));
+        let sent = writeln!(stream, "{}", serde_json::to_string(&reply)?).is_ok();
         if matches!(req.action, Action::Stop) {
             return Ok(());
+        }
+        if sent
+            && reply.is_ok()
+            && let Action::Attach {
+                forward: Some(f), ..
+            } = req.action
+        {
+            links.push((f, stream));
         }
     }
 }
@@ -217,6 +367,11 @@ pub fn worker(probe: bool) -> Result<()> {
     lease
         .try_lock()
         .context("another supervisor owns this project")?;
+    let marker = fs::File::open(".berth/owner")?;
+    marker
+        .try_lock()
+        .context("another supervisor holds the owner marker")?;
+    let versions = freenet::versions()?;
     let manifest = state::load()?.context("missing launch state")?;
     state::clear_socket()?;
     let listener = UnixListener::bind(state::SOCKET)?;
@@ -232,14 +387,15 @@ pub fn worker(probe: bool) -> Result<()> {
                 ready(&mut nodes, end, true, true)?;
             }
         }
-        let s = ready(&mut nodes, end, false, true)?;
+        let mut s = ready(&mut nodes, end, false, true)?;
+        s.versions = versions.clone();
         serde_json::to_writer(io::stdout(), &s)?;
         writeln!(io::stdout())?;
         // EOF or a broken pipe before acknowledgement rolls back startup.
         let mut ack = [0];
         io::stdin().read_exact(&mut ack)?;
         ensure!(ack == [1], "startup cancelled");
-        serve(&mut nodes, listener)
+        serve(&mut nodes, listener, &manifest, versions)
     })();
     if outcome.is_err() {
         freenet::stop(&mut nodes, Duration::from_secs(5))?;
@@ -247,16 +403,92 @@ pub fn worker(probe: bool) -> Result<()> {
     state::clear_socket()?;
     outcome
 }
-fn rpc(action: Action, seconds: u64) -> Result<Status> {
-    let mut stream = UnixStream::connect(state::SOCKET)
+fn owner(seconds: u64) -> Result<(UnixStream, i32, OwnedFd)> {
+    use rustix::process::{Pid, PidfdFlags, pidfd_open};
+    use std::os::unix::fs::MetadataExt;
+    ensure!(state::active()?, "project is not running. Run berth up");
+
+    let stream = UnixStream::connect(state::SOCKET)
         .context("cannot reach supervisor. Check .berth/supervisor.log")?;
     stream.set_read_timeout(Some(Duration::from_secs(seconds + 14)))?;
-    let pid = getsockopt(&stream, PeerCredentials)?.pid();
+    stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+    let creds = getsockopt(&stream, PeerCredentials)?;
+    let pid = creds.pid();
+    ensure!(
+        pid > 1 && creds.uid() == nix::unistd::geteuid().as_raw(),
+        "unexpected supervisor credentials"
+    );
+    let fd = pidfd_open(
+        Pid::from_raw(pid).context("invalid supervisor PID")?,
+        PidfdFlags::empty(),
+    )?;
+    let base = std::path::PathBuf::from(format!("/proc/{pid}"));
+    let lease = fs::metadata(".berth/lease")?;
+    let marker = fs::metadata(".berth/owner")?;
+    let held = fs::read_dir(base.join("fd"))?
+        .flatten()
+        .filter_map(|e| fs::metadata(e.path()).ok())
+        .any(|m| {
+            [&lease, &marker]
+                .iter()
+                .any(|f| m.dev() == f.dev() && m.ino() == f.ino())
+        });
+    ensure!(
+        held && fs::read_link(base.join("cwd"))? == env::current_dir()?
+            && fs::read(base.join("cmdline"))?.split(|b| *b == 0).nth(1)
+                == Some(b"__supervise".as_slice())
+            && fs::read_to_string(base.join("status"))?
+                .lines()
+                .any(|l| l.starts_with("NSpid:") && l.split_whitespace().last() == Some("1")),
+        "cannot verify project supervisor, check .berth/lease and control"
+    );
+    for kind in ["net", "pid", "user", "mnt"] {
+        ensure!(
+            fs::read_link(base.join("ns").join(kind))?
+                != fs::read_link(Path::new("/proc/self/ns").join(kind))?,
+            "expected private {kind} namespace"
+        );
+    }
+    Ok((stream, pid, fd))
+}
+pub fn unregister(id: u16) -> Result<Status> {
+    rpc(Action::Unregister(id), 3)
+}
+pub(crate) fn attach(
+    manifest: &Manifest,
+    node: u8,
+    forward: Option<Forward>,
+) -> Result<(OwnedFd, UnixStream)> {
+    let (mut stream, _, fd) = owner(3).context("verify running namespace")?;
+    let action = Action::Attach {
+        protocol: 1,
+        manifest: manifest.clone(),
+        node,
+        forward,
+    };
+    writeln!(
+        stream,
+        "{}",
+        serde_json::to_string(&Request { action, seconds: 3 })?
+    )?;
+    let mut line = String::new();
+    BufReader::new((&mut stream).take(65536)).read_line(&mut line)?;
+    let reply: Reply = serde_json::from_str(&line)
+        .context("access handshake failed. Run berth restart with this CLI")?;
+    ensure!(
+        reply.map_err(anyhow::Error::msg)?.status == "attached",
+        "invalid access response"
+    );
+    Ok((fd, stream))
+}
+fn rpc(action: Action, seconds: u64) -> Result<Status> {
+    let (mut stream, pid, _fd) = owner(seconds)?;
+
     serde_json::to_writer(&stream, &Request { action, seconds })?;
     stream.shutdown(std::net::Shutdown::Write)?;
     let reply: Reply = serde_json::from_reader((&mut stream).take(1024 * 1024))?;
     let mut status = reply.map_err(anyhow::Error::msg)?;
-    if status.status != "stopped" {
+    if matches!(status.status.as_str(), "running" | "degraded") {
         status.supervisor_pid = Some(pid);
     }
     Ok(status)
@@ -288,12 +520,16 @@ pub fn stop(seconds: u64) -> Result<Status> {
     state::clear_socket()?;
     Ok(Status::idle("stopped"))
 }
-pub fn down(seconds: u64, volumes: bool) -> Result<Status> {
+pub fn down(seconds: u64, volumes: bool, path: &Path) -> Result<Status> {
     stop(seconds)?;
     if let Some(m) = state::load()?
         && (volumes || !m.network.persistent)
     {
-        state::remove()?;
+        ensure!(
+            volumes || Manifest::load(path)? == m,
+            "ephemeral state differs from manifest. Refusing automatic removal"
+        );
+        state::remove(&m)?;
     }
     inspect()
 }

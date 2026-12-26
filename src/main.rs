@@ -67,6 +67,42 @@ enum Cmd {
     },
     /// Query each node and verify the peer graph
     Ps,
+    /// Run a trusted program inside the live project namespaces
+    Exec {
+        #[arg(long,value_parser=index,default_value="node-1")]
+        node: u8,
+        #[arg(last = true, required = true)]
+        command: Vec<std::ffi::OsString>,
+    },
+    /// Relay a private app port (8000–8999) to host loopback in the foreground
+    Forward {
+        #[arg(long,value_parser=index,requires="port")]
+        node: Option<u8>,
+        #[arg(long,required_unless_present_any=["list","stop"])]
+        port: Option<u16>,
+        #[arg(long, requires = "port")]
+        local_port: Option<u16>,
+        #[arg(long,conflicts_with_all=["port","stop"])]
+        list: bool,
+        /// Stop by host port
+        #[arg(long, conflicts_with = "port")]
+        stop: Option<u16>,
+    },
+    /// Inspect project settings, live runtime and private endpoints
+    Inspect {
+        #[arg(long,value_parser=index)]
+        node: Option<u8>,
+    },
+    /// Show peer observations and reciprocal components
+    Peers {
+        #[arg(long,value_parser=index)]
+        node: Option<u8>,
+    },
+    /// Export the observed graph (reciprocal links only in diagrams)
+    Topology {
+        #[arg(long, value_enum, default_value = "table")]
+        format: Format,
+    },
     /// Read current Freenet logs, optionally following new lines
     Logs {
         #[arg(short, long)]
@@ -184,27 +220,7 @@ fn run(cli: Cli) -> Result<()> {
     }
     let found = config::discover(&cwd, cli.file.as_deref());
     if matches!(cli.command, Cmd::Doctor) {
-        let mut checks = Vec::new();
-        if found.is_ok() || cli.file.is_some() {
-            let path = found?;
-            let m = Manifest::load(&path)?;
-            env::set_current_dir(path.parent().context("missing parent")?)?;
-            let _lock = state::acquire(&path)?;
-            ensure!(
-                state::load()?.is_none_or(|old| old == m),
-                "manifest changed"
-            );
-            let s = runtime::inspect()?;
-            ensure!(s.status != "degraded", "degraded environment, see berth ps");
-            checks.push(format!("project {}", s.status));
-        }
-        checks.extend(runtime::doctor()?);
-        if json {
-            writeln!(std::io::stdout(), "{}", serde_json::to_string(&checks)?)?
-        } else {
-            writeln!(std::io::stdout(), "{}", checks.join("\n"))?
-        }
-        return Ok(());
+        return doctor(found, cli.file.is_some(), json);
     }
     let path = found?;
     if cli.verbose {
@@ -236,9 +252,56 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::Restart { timeout, node } => {
             runtime::up(&Manifest::load(&path)?, timeout, true, node)?
         }
+        Cmd::Exec { node, command } => std::process::exit(berth::access::execute(
+            lock,
+            &Manifest::load(&path)?,
+            node,
+            &cwd,
+            &command,
+        )?),
+        Cmd::Forward {
+            port,
+            local_port,
+            node,
+            stop,
+            list: _,
+        } => {
+            if let Some(port) = port {
+                return berth::access::forward(
+                    lock,
+                    &Manifest::load(&path)?,
+                    node.unwrap_or(1),
+                    port,
+                    local_port.unwrap_or(0),
+                    json,
+                );
+            }
+            if let Some(id) = stop {
+                runtime::unregister(id)?
+            } else {
+                let entries = runtime::inspect()?.forwards;
+                if json {
+                    writeln!(std::io::stdout(), "{}", serde_json::to_string(&entries)?)?;
+                } else {
+                    for f in entries {
+                        writeln!(
+                            std::io::stdout(),
+                            "127.0.0.1:{} -> node-{} project port {}",
+                            f.local_port,
+                            f.node,
+                            f.port
+                        )?;
+                    }
+                }
+                return Ok(());
+            }
+        }
+        Cmd::Inspect { node } => return report(&path, node, true, Format::Table, json),
+        Cmd::Peers { node } => return report(&path, node, false, Format::Table, json),
+        Cmd::Topology { format } => return report(&path, None, false, format, json),
         Cmd::Ps => runtime::inspect()?,
         Cmd::Stop { timeout } => runtime::stop(timeout)?,
-        Cmd::Down { timeout, volumes } => runtime::down(timeout, volumes)?,
+        Cmd::Down { timeout, volumes } => runtime::down(timeout, volumes, &path)?,
         Cmd::Logs { follow, node, tail } => {
             let count = state::load()?
                 .context("no provisioned network")?
@@ -283,4 +346,205 @@ fn main() {
         eprintln!("berth: {e:#}");
         std::process::exit(1)
     }
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum Format {
+    Table,
+    Dot,
+    Mermaid,
+}
+
+fn report(
+    path: &std::path::Path,
+    node: Option<u8>,
+    inspect: bool,
+    format: Format,
+    json: bool,
+) -> Result<()> {
+    use berth::graph::Graph;
+    let m = Manifest::load(path)?;
+    let mut s = runtime::inspect()?;
+    let (saved, metadata_error) = match state::load() {
+        Ok(saved) => (saved, None),
+        Err(e) if s.supervisor_pid.is_some() => (None, Some(format!("{e:#}"))),
+        Err(e) => return Err(e),
+    };
+    if let Some(ref error) = metadata_error {
+        eprintln!("{error}");
+    }
+    let count = if !s.nodes.is_empty() {
+        s.nodes.len() as u8
+    } else {
+        saved.as_ref().unwrap_or(&m).network.nodes
+    };
+    let graph = Graph::new(&s.nodes);
+    if let Some(i) = node {
+        ensure!(i <= count, "unknown node-{i}");
+        s.nodes.retain(|n| n.name == format!("node-{i}"));
+    }
+    if json {
+        let mut value = serde_json::json!({
+            "schema_version":1,"project":m.project.name,"status":s.status,
+            "network":graph,"nodes":s.nodes,"selected_node":node.map(|i|format!("node-{i}"))
+        });
+        if inspect {
+            value["runtime"] = serde_json::json!({
+                "backend":"native","isolation":"linux namespaces","supervisor_pid":s.supervisor_pid,
+                "berth":env!("CARGO_PKG_VERSION"),"versions":s.versions,"forwards":s.forwards,
+                "manifest":path,"state":path.with_file_name(".berth"),"configured":m.network,
+                "provisioned":saved,"metadata_error":metadata_error
+            });
+        }
+        writeln!(std::io::stdout(), "{value}")?;
+        return Ok(());
+    }
+    if !matches!(format, Format::Table) {
+        write!(
+            std::io::stdout(),
+            "{}",
+            graph.diagram(matches!(format, Format::Dot))
+        )?;
+        if !graph.connected || !graph.asymmetric.is_empty() {
+            eprintln!(
+                "{}: reciprocal edges only. See berth peers for details",
+                s.status
+            );
+        }
+        return Ok(());
+    }
+    if inspect {
+        writeln!(
+            std::io::stdout(),
+            "{} · {} · native Linux namespaces\nManifest {}\nState {} (nodes/node-N/log)\nConfigured {} nodes, persistent {}\nBerth {} · {}\nSupervisor {} · {} active forwards",
+            m.project.name,
+            s.status,
+            path.display(),
+            path.with_file_name(".berth").display(),
+            m.network.nodes,
+            m.network.persistent,
+            env!("CARGO_PKG_VERSION"),
+            s.versions.join(", "),
+            s.supervisor_pid
+                .map(|p| p.to_string())
+                .unwrap_or_else(|| "inactive".into()),
+            s.forwards.len()
+        )?;
+        if let Some(i) = node {
+            writeln!(
+                std::io::stdout(),
+                "Selected node-{i} · .berth/nodes/node-{i}"
+            )?;
+        }
+        if let Some(ref old) = saved {
+            writeln!(
+                std::io::stdout(),
+                "Provisioned {} nodes · {} reciprocal components",
+                old.network.nodes,
+                graph.components.len()
+            )?;
+        }
+        if saved.is_some_and(|old| old != m) {
+            eprintln!("manifest differs from provisioned configuration");
+        }
+        return print_status(s, false);
+    }
+    writeln!(
+        std::io::stdout(),
+        "NODE      PEER ID                 OBSERVED NEIGHBORS"
+    )?;
+    for n in &s.nodes {
+        let links = graph.adjacency[&n.name].iter().cloned().collect::<Vec<_>>();
+        writeln!(
+            std::io::stdout(),
+            "{:<9} {:<23} {} ({})",
+            n.name,
+            n.peer_id.as_deref().unwrap_or("?"),
+            links.join(", "),
+            n.peers
+                .as_ref()
+                .map(|p| p.len().to_string())
+                .unwrap_or_else(|| "?".into())
+        )?;
+        if let Some(e) = &n.error {
+            eprintln!("{}: {e}", n.name);
+        }
+    }
+    let count = graph.components.len();
+    let suffix = if count == 1 { "" } else { "s" };
+    writeln!(
+        std::io::stdout(),
+        "{} · {count} reciprocal component{suffix}",
+        s.status
+    )?;
+    for warning in graph.unexpected {
+        eprintln!("{warning}");
+    }
+    for (a, b) in graph.asymmetric {
+        eprintln!("one-sided observation {a} -> {b}");
+    }
+    Ok(())
+}
+
+fn doctor(found: Result<PathBuf>, explicit: bool, json: bool) -> Result<()> {
+    let mut checks = vec![];
+    if explicit
+        || found.is_ok()
+        || found
+            .as_ref()
+            .is_err_and(|e| e.downcast_ref::<std::io::Error>().is_some())
+    {
+        checks.push((
+            "project",
+            (|| -> Result<String> {
+                let path = found?;
+                let m = Manifest::load(&path)?;
+                env::set_current_dir(path.parent().context("missing parent")?)?;
+                let _lock = state::acquire(&path)?;
+                ensure!(
+                    state::load()?.is_none_or(|old| old == m),
+                    "manifest changed"
+                );
+                let s = runtime::inspect()?;
+                ensure!(s.status != "degraded", "degraded environment, see berth ps");
+                Ok(format!("{} · {}", m.project.name, s.status))
+            })(),
+        ));
+    }
+    for tool in berth::freenet::TOOLS {
+        checks.push((tool.0, berth::freenet::version(tool)));
+    }
+    checks.push(("linux",runtime::probe().map(|_|{
+        "setsid, unshare, ip, user/network/PID/mount namespaces and isolated loopback TCP/UDP verified".into()
+    })));
+    checks.push((
+        "filesystem",
+        tempfile::tempfile_in(".")
+            .map(|_| "writable".into())
+            .context("cannot write working directory"),
+    ));
+    let ready = checks.iter().all(|(_, r)| r.is_ok());
+    let version = env!("CARGO_PKG_VERSION");
+    let mut rows = vec![];
+    for (name, result) in checks {
+        let ok = result.is_ok();
+        let detail = result.unwrap_or_else(|e| format!("{e:#}"));
+        if !ok {
+            eprintln!("{name}: {detail}");
+        } else if !json && ready {
+            writeln!(std::io::stdout(), "{name}: {detail}")?;
+        }
+        rows.push(serde_json::json!({"name":name,"ok":ok,"detail":detail}));
+    }
+    if json {
+        writeln!(
+            std::io::stdout(),
+            "{}",
+            serde_json::json!({"schema_version":1,"berth":version,"ready":ready,"checks":rows})
+        )?;
+    } else if ready {
+        writeln!(std::io::stdout(), "Berth {version}")?;
+    }
+    ensure!(ready, "doctor found failed checks");
+    Ok(())
 }

@@ -25,3 +25,25 @@ If metadata cannot be restored, first positively verify the environment is
 stopped and preserve the entire private directory as a backup outside
 version control. A new project directory can start independently. Never
 merge two projects' secret stores. Do not use process-name-wide cleanup.
+
+## Access failures
+
+* If attach fails after a CLI upgrade, stop the existing environment and
+  run up with the new binary. Verify the same user can inspect its own
+  /proc/PID/fd and namespace links and that pidfd_open and setns are
+  permitted. Doctor checks creation. Entry can still be restricted by
+  local policy. Never substitute a host execution.
+* If a command is missing, check PATH from nix develop. Use the wrapped
+  CLI or an absolute executable path. A shell can read its own startup
+  files. The selected HOME is private to the node.
+* For an unknown peer, missing ID or one-sided connection run berth peers
+  --json again, then query the affected node with exec and fdev network
+  diagnostics. Inspect logs before restarting. A contract read requires
+  separate verification.
+* For a rejected relay, check that an app is listening inside the project
+  on 127.0.0.1 in 8000–8999. Omit --local-port on conflict. Check active
+  host ports with berth forward --list. The native API is deliberately
+  excluded. Recreate relays after full restart.
+* A private directory with unexpected content blocks deletion. Inspect
+  files while stopped, preserve anything valuable outside .berth and
+  restore the expected layout. Never change ownership of unrelated paths.

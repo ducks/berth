@@ -4,12 +4,12 @@ Each up starts in a separate Linux user, network, mount and PID namespace.
 An unprivileged host user maps to root inside the new user namespace.
 The worker checks PID 1, a different network namespace, exactly one interface
 (lo), and a failed external UDP route lookup before provisioning. Only
-loopback is brought up. There is no external IP route, host port mapping,
+loopback is brought up. There is no external IP route, automatic host mapping,
 shared gateway list, container bridge or firewall modification. This blocks
 ordinary inbound and outbound IP traffic to the host, other labs and the
 public network. Failure to establish isolation stops startup.
 
-Each child starts with a clean environment, a project-local HOME and
+Each node starts with a clean environment, a project-local HOME and
 working directory, explicit paths, explicit loopback addresses and private
 bootstrap flags. Update and telemetry switches are off. API TCP and peer
 UDP ports are local to that namespace. The CLI runs version commands with
@@ -23,16 +23,55 @@ added network links are outside the guarantee. Use trusted projects and
 absolute PATH entries. Keep .berth private and out of version control.
 Logs may contain contract or identity information despite simple redaction.
 
-For inspection from the same account with util-linux and fdev on PATH,
-take the current supervisor PID from berth ps --json, confirm the project
-is still running, and use it immediately. Never signal this number.
-For example in a trusted shell with jq and no simultaneous lifecycle changes
-
-    pid=$(berth ps --json | jq -er '.supervisor_pid')
-    nsenter --preserve-credentials -t "$pid" -U -n ip addr
-    nsenter --preserve-credentials -t "$pid" -U -n env -i HOME="$PWD/.berth" "$(command -v fdev)" -p 7501 network diagnostics
-
 The tests check distinct namespace inodes, loopback inventory, no default
 route, a UDP sentinel, clean node environments and unchanged fake user files.
 They verify a contract operation only in the test lab. There is no packet
 capture or ongoing audit of a host administrator's changes.
+
+## Explicit access
+
+**Ports in ps and inspect belong to the project namespace. Host browsers
+cannot reach them directly.** Use berth exec -- ip addr or
+berth exec --node node-2 -- fdev query. The command joins the project's
+user, mount, PID and network namespaces. Root inside maps to the invoking
+host account. Standard streams and the filesystem remain shared. Commands
+can change project data or disrupt the whole lab. Run trusted code only.
+
+To expose a trusted development service already listening on project
+127.0.0.1, start a foreground relay in a separate terminal.
+
+    berth forward --node node-1 --port 8080 --local-port 9000
+
+Omit --local-port for an available host port. In another terminal use
+berth forward --list and berth forward --stop 9000. The host port is the
+ID. Ctrl-C, supervisor loss, stop, down and a full restart close access.
+Individual node restart preserves the shared namespace. Selection checks
+the node context, it cannot prove which process owns a shared port.
+
+Source is always host IPv4 loopback. Destination is always project IPv4
+loopback TCP 8000–8999. The node API range 7501–7516 is excluded. There
+is one short probe connection before forwarding. Up to 32 forwards per
+project, 16 simultaneous relays each. Connect timeout is one second, idle
+reads 120 seconds and writes 15 seconds. A replacement service on that
+port inherits access. Stop forwarding before changing services.
+
+No IP routes, DNS forwarding, firewall edits, SOCKS or HTTP rewriting.
+Local users and browser pages may initiate requests to a loopback port.
+Choose a service with suitable authentication, host validation and CSRF
+protection. Never forward a credential-bearing or privileged listener.
+The relay adds no authentication and does not strip browser cookies.
+
+## Freenet web applications
+
+In Freenet 1.0.0 the API listener serves both HTTP and WebSockets.
+The /v1/contract/web/{key}/ shell uses host checks, token cookies, origin
+tracking and content security policy. The native command path is
+/v1/contract/command?encodingProtocol=native. The gateway role handles
+peer bootstrap and does not provide a separate safe browser port.
+See core/src/server/client_api.rs and core/src/client_events/websocket.rs
+under https://github.com/freenet/freenet-core/tree/v1.0.0/crates .
+Forwarding an entire API socket would expose more than an application and
+would not establish the correct origin, grants or delegate permissions.
+Berth leaves these checks intact. The HTTP and WebSocket tests cover a
+controlled fixture only. A real browser application needs separate origin,
+cookie, CSP, WebSocket and delegate verification in Milestone 2.

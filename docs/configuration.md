@@ -32,3 +32,30 @@ For Taplo, add the following to .taplo.toml beside the schema.
 
 Use berth validate as the authoritative check. Run make schema-check after
 changing the types.
+
+## Developer command context
+
+There are no new manifest keys. Use berth exec --node node-2 -- PROGRAM ARGS.
+The default is node-1. All nodes share the same loopback network. The selected
+node must be alive. The child inherits the caller's working directory,
+standard streams, terminal and arguments verbatim after --. A pipeline in
+your outer shell runs its other commands on the host. To run a pipeline
+entirely inside, explicitly request a shell.
+
+    berth exec -- sh -c 'ip addr | grep 127.0.0.1'
+    berth exec --node node-3 -- fdev query
+
+| Variable | Child value |
+|---|---|
+| BERTH_PROJECT, BERTH_PROJECT_ROOT | Declared name and absolute manifest directory |
+| BERTH_RUNTIME | native |
+| BERTH_NODE, BERTH_NODE_ID | Logical name and one-based number, e.g. node-3 and 3. The public Freenet peer ID is in peers --json |
+| BERTH_API_ADDRESS, BERTH_API_PORT | 127.0.0.1 and private TCP port 7500 plus node number |
+| MODE, WS_API_PORT | network and the selected port, understood by the pinned fdev |
+| HOME | Private .berth/nodes/node-N/client under the project |
+
+Only PATH, TERM, COLORTERM, LANG, LC_ALL, LC_CTYPE, NO_COLOR, TZ,
+NIX_PROFILES and SSL_CERT_FILE are passed through when present. Use absolute
+PATH entries. Child file creation uses umask 077. There is no implicit
+shell expansion, credential forwarding or private key export. Trusted
+programs can read host files. Use explicit arguments for additional settings.

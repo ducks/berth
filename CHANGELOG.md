@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased · Milestone 1.5
+
+* Add trusted namespace exec, node-aware fdev settings and foreground
+  loopback app forwarding with list and stop.
+* Add inspect, peers and topology, including DOT and Mermaid exports.
+  Doctor JSON now returns a structured report instead of a string array.
+* Cross-check peer IDs, verify live owner handles, reap adopted processes,
+  tighten volume deletion and include the wrapped CLI in nix develop.
+* Keep manifest and state version 1. Restart older environments before
+  using developer access. See docs/compatibility.md.
+
 ## 20261226.0.0 · 2026-12-26 UTC
 
 * Adopt daily UTC DateVer for the CLI and Nix package. The network

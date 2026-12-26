@@ -33,7 +33,7 @@ tarball and checksum without the upstream runtime. make clean only runs
 Cargo clean in the two workspaces. make install installs to Cargo's prefix.
 
 Real tests require unprivileged user/network/PID namespaces, a usable procfs,
-setsid, unshare, nsenter, ip, Python 3.10+ with pidfd support, Freenet 1.0.0,
+setsid, unshare, ip, Python 3.10+ with pidfd support, Freenet 1.0.0,
 fdev 0.3.344 and the Rust wasm32-unknown-unknown target. Use default Cargo
 target directories. The shell includes these dependencies on the tested
 platform. The test command fails when prerequisites are missing. For an
@@ -57,3 +57,46 @@ Run make fmt and make ci before contributing. Run make test-freenet after
 runtime changes. CI separates normal Cargo/Nix checks and manual real tests.
 A v-prefixed tag creates a GitHub Actions artifact only. Review license
 notices and verify real tests before any public distribution.
+
+## Developer access checks
+
+nix develop includes the wrapped berth and retains the existing PATH.
+For in-progress edits use target/debug/berth after make build. make demo
+builds the contract and runs the example in a temporary project.
+make test-runtime adds signal, argument, environment, owner-loss and
+cross-project relay checks. make test-freenet includes this suite and
+the existing A–H and failure scenarios. CI's manual integration job runs
+that target. make completions writes generated files to target/completions.
+For Nushell, generate a file with berth completions nushell and source it
+in a subsequent shell command.
+
+## JSON contracts
+
+Use --json for scripting. Logs emit one node and message object per line.
+exec passes through arbitrary child output and exits with the program status
+or 128 plus the terminating signal number. Other commands return 0 on
+success, 1 on operational error and 2 on CLI syntax errors. Read status
+for degradation. Diagnostic text is on stderr.
+
+* config returns the resolved schema-1 manifest. ps retains status,
+  supervisor_pid and nodes, adding versions and forwards. A version list
+  describes tools checked at launch. It is empty when unavailable.
+* inspect, peers and topology return schema_version 1, project, status,
+  selected_node, nodes and network. The optional filter narrows nodes.
+  The graph remains project-wide. Node fields include namespace_pid, api,
+  udp, uptime_secs, observed_at_ms (Unix milliseconds), peer_id, peers
+  (UDP ports), peer_ids (port to ID) and error. Null means unavailable.
+  For exited nodes uptime_secs measures time since launch.
+* network includes directed adjacency, reciprocal edges and components,
+  missing nodes, unexpected diagnostics and asymmetric pairs. connected
+  means full reciprocal reachability was established. Empty observations
+  never verify connectivity. Diagrams show only reciprocal edges.
+* inspect adds runtime with backend, isolation, berth version, versions,
+  supervisor_pid, forwards, manifest and state paths, configured network,
+  provisioned intent and metadata_error. Missing saved state is null.
+* doctor returns schema_version 1, berth, ready and checks with name, ok
+  and detail, even on a failed capability probe. It exits nonzero on failure.
+  This replaces the initial bare string array.
+* forward emits one registration object with numeric node, port and
+  local_port. --list returns an array of those objects. --stop returns
+  a status response. There is no persistent registration after shutdown.
