@@ -11,6 +11,7 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - uses: Swatinem/rust-cache@v2
       - run: nix develop -c make test-freenet
+      - run: nix develop -c make test-top
   guestbook:
     name: Real private contracts, preview and lab Firefox
     runs-on: ubuntu-22.04

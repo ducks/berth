@@ -94,3 +94,21 @@ merge two projects' secret stores. Do not use process-name-wide cleanup.
   checks the frame. A blank app can still mean a wrong asset path, an
   unavailable delegate or a failed SDK operation. Inspect inside the
   lab and redact credentials and invitation data before sharing logs.
+
+## Dashboard
+
+* If top is unknown, install freenet-berth 20261226.3.0 or later. Check which berth
+  your shell selected. The published 20261226.2.0 package lacks top.
+* For pipes and automation use top --once or top --json. For poor terminal
+  contrast try --theme light or --theme mono. Use --ascii for limited fonts.
+* If the view looks old, look for FROZEN and press Space to resume. Press r
+  to request a sample. On an unavailable supervisor, use ps and doctor
+  and inspect ownership before recovery. Never remove an active lock.
+* A failed probe can mean a timeout. Inspect the node with Enter and
+  use berth peers and berth logs --node node-2 in a trusted terminal.
+  Raw logs can contain sensitive data. Avoid attaching them to issues.
+* A failed build leaves earlier verification visible. Check the category
+  and exit code in Apps, then inspect the original watch terminal for
+  compiler detail. Started without a finish can indicate an interrupted
+  writer. Check the watcher before retrying. For a pending deployment
+  follow the reconciliation guidance above. A viewer cannot repair it.

@@ -186,3 +186,35 @@ fn refuse_unexpected_volume_and_changed_policy() {
     call(d, &["down", "--volumes"], false);
     assert!(d.join("berth.toml").exists());
 }
+
+#[test]
+fn passive_top_and_partial_json() {
+    let dir = tempdir().unwrap();
+    let d = dir.path();
+    assert!(call(d, &["top", "--json"], false).contains("berth init"));
+    call(d, &["init", "--nodes", "3"], true);
+    let snapshot =
+        || serde_json::from_str::<serde_json::Value>(&call(d, &["top", "--json"], true)).unwrap();
+    let absent = snapshot();
+    assert_eq!(absent["schema_version"], 1);
+    assert_eq!(absent["state"], "absent");
+    assert_eq!(absent["connected"], serde_json::Value::Null);
+    assert_eq!(
+        absent["nodes"][0],
+        serde_json::json!({"name":"node-1","role":"gateway","process":"stopped","responsive":null,"reported":null,"neighbors":null,"peer_id":null,"observed_at_ms":null,"age_ms":null,"error":null})
+    );
+    assert!(call(d, &["top"], false).contains("--once"));
+    assert!(!call(d, &["top", "--once"], true).contains('\x1b'));
+    assert!(!d.join(".berth").exists());
+    call(d, &["ps"], true);
+    let lock = fs::File::open(d.join(".berth/lock")).unwrap();
+    lock.try_lock().unwrap();
+    fs::write(d.join(".berth/control"), "CANARY").unwrap();
+    let partial = snapshot();
+    assert_eq!(partial["state"], "unavailable");
+    assert_eq!(partial["sources"]["runtime"], "failed");
+    assert!(!partial.to_string().contains("CANARY"));
+    fs::write(d.join("berth.toml"), "\x1b]52;c;CANARY").unwrap();
+    assert!(!call(d, &["top", "--json"], false).contains("CANARY"));
+    assert!(call(d, &["completions", "nushell"], true).contains("berth top"));
+}

@@ -120,3 +120,17 @@ cancellation. PID 1 teardown takes down browser processes as well.
 SIGKILL or host failure may leave temporary files. No host application
 socket, fallback preview, DNS change or global firewall rule is added.
 See docs/decisions/0009-native-browser.md.
+
+## Observation boundary
+
+top uses the selected project's authenticated control socket. It never
+enters an app browser, invokes a build, opens a host listener or fetches
+contract state. The supervisor still runs its normal private fdev peer
+diagnostics. The observer checks a recorded gateway against local identity
+material. It exports no keypair, browser authority, invitation, environment,
+argv, compiler output or log body. Only fixed error categories and typed
+public observations cross into the view. Project and application names,
+public identifiers, timings and the path digest can still identify a lab.
+Review snapshots before sharing. Trusted host builds and a shared filesystem
+remain part of the threat model. A malicious same-user writer can forge
+local evidence. The dashboard provides no attestation.

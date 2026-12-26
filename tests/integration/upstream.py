@@ -98,6 +98,16 @@ def browser(key, action, text, title="Today on Freenet"):
                    key, text, action, title, timeout=110)
 
 
+def dashboard(key):
+    data = run("top", "--once", "--json")
+    assert all(secret not in data for secret in (marker, "Alice", "Bob", "\u001b"))
+    snap = json.loads(data)
+    app, = snap["applications"]
+    assert app["deployed"] and app["deployed"]["key"] == key, snap["sources"]
+    assert app["deployed"]["reader"] == "node-3"
+    return app
+
+
 def raven(row):
     key = row["key"]
     run("open", "--print-url", check=False)
@@ -139,13 +149,23 @@ def raven(row):
         event("deploy")
         assert status()["deployed"] != row["deployed"]
         assert browser(key, "read", marker, title) == shard
+        previous = dashboard(key)
         src.write_text("<script>const = </script>")
         event("build","failed")
+        failure = dashboard(key)
+        assert failure["build"]["result"] == "failed"
+        assert failure["build"]["reason"] and failure["incomplete"]
+        assert failure["deployed"] == previous["deployed"]
+        print("Dashboard retained verification through", failure["build"]["reason"], flush=True)
         assert browser(key, "read", marker, title) == shard
         run("deploy", check=False)
         src.write_text(before)
         event("build")
         event("deploy")
+        fixed = dashboard(key)
+        assert fixed["build"]["result"] == fixed["deploy"]["result"] == "ok"
+        assert fixed["deployed"]["revision"] == fixed["build"]["revision"]
+        assert fixed["build"]["id"] > failure["build"]["id"]
     finally:
         stop(watcher)
         src.write_text(before)
@@ -163,7 +183,8 @@ def river(row):
         print(run("exec","--node","node-2","--","env","HOME="+home,"TMPDIR="+home,
                   "PLAYWRIGHT_BROWSERS_PATH="+tools["PLAYWRIGHT_BROWSERS_PATH"],"node",
                   repo / "tests/integration/river.cjs", tools["BERTH_PLAYWRIGHT"], row["key"],
-                  "7503",timeout=320))
+                  "7503", marker, timeout=320))
+        dashboard(row["key"])
 
 
 def native(lab):

@@ -1,7 +1,7 @@
 use super::*;
 use crate::config::Application;
 use sha2::{Digest, Sha256};
-use std::os::fd::AsFd;
+use std::os::fd::OwnedFd;
 use std::{os::unix::process::CommandExt, process::Stdio};
 
 pub const ROOT: &str = ".berth/builds";
@@ -125,7 +125,7 @@ pub fn inputs(a: &Application) -> Result<String> {
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Build {
-    version: u8,
+    pub(crate) version: u8,
     pub app: String,
     pub revision: String,
     pub inputs: String,
@@ -270,7 +270,7 @@ fn tools() -> Hashes {
 }
 
 #[derive(Debug)]
-pub struct BuildExit(pub std::process::ExitStatus);
+pub struct BuildExit(pub std::process::ExitStatus, pub activity::Reason);
 impl std::fmt::Display for BuildExit {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
@@ -300,21 +300,29 @@ pub fn run(job: &Job, name: &str, deps: Hashes) -> Result<Build> {
     let stage = tempfile::tempdir_in(ROOT)?;
     use std::os::unix::fs::PermissionsExt;
     fs::set_permissions(stage.path(), fs::Permissions::from_mode(0o700))?;
+    let (mut output, writer) = activity::Output::pair()?;
     let mut child = Command::new(&a.build[0])
         .args(&a.build[1..])
         .current_dir(&a.path)
         .env("BERTH_OUT", stage.path().canonicalize()?)
         .stdin(Stdio::null())
-        .stdout(Stdio::from(std::io::stderr().as_fd().try_clone_to_owned()?))
+        .stdout(Stdio::from(OwnedFd::from(writer.try_clone()?)))
+        .stderr(Stdio::from(OwnedFd::from(writer)))
         .process_group(0)
         .spawn()
         .with_context(|| format!("launch {}", a.build[0]))?;
     let start = Instant::now();
+    let mut check = Instant::now();
     let status = loop {
+        let busy = output.drain();
         if let Some(s) = child.try_wait()? {
             break s;
         }
-        if job.cancelled() || start.elapsed() > Duration::from_secs(900) {
+        if (check.elapsed() >= Duration::from_millis(100) && {
+            check = Instant::now();
+            job.cancelled()
+        }) || start.elapsed() > Duration::from_secs(900)
+        {
             // Only signal the group of our own still-unreaped child.
             use nix::{
                 sys::signal::{Signal, killpg},
@@ -327,10 +335,13 @@ pub fn run(job: &Job, name: &str, deps: Hashes) -> Result<Build> {
             child.wait()?;
             bail!("build interrupted, timed out or network stopped")
         }
-        thread::sleep(Duration::from_millis(100));
+        if !busy {
+            thread::sleep(Duration::from_millis(20));
+        }
     };
+    let reason = output.finish();
     if !status.success() {
-        return Err(BuildExit(status).into());
+        return Err(BuildExit(status, reason).into());
     }
     let files = artifacts(stage.path())?;
     let b = Build {

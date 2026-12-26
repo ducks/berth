@@ -25,6 +25,12 @@
         version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).package.version;
         src = pkgs.lib.cleanSource ./.;
         cargoLock.lockFile = ./Cargo.lock;
+        # Our build scripts never edit vendored sources. Keep the locked
+        # dependency tree read-only instead of copying it into tmpfs.
+        cargoDepsHook = ''
+          cargoVendorDir=../cargo-vendor-dir
+          ln -s "$cargoDeps" "$sourceRoot/$cargoVendorDir"
+        '';
         nativeBuildInputs = [ pkgs.makeWrapper ];
         postInstall = ''
           wrapProgram $out/bin/berth --prefix PATH : ${pkgs.lib.makeBinPath runtime}

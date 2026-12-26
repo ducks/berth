@@ -153,3 +153,19 @@ Run make fetch-river separately. Inspect the source, provision dx as
 described in examples/upstream/river/README.md and run make test-river.
 The Dioxus toolchain is separate from the flake. See
 docs/reviews/milestone-2.5.md for results and limitations.
+
+## Dashboard tests
+
+Run make ci for model, cursor, terminal backend, journal and executable
+tests. They require no Freenet runtime, browser or namespace privileges.
+A Linux PTY, Python 3.11+ and the usual runtime are needed for make test-top.
+It starts disposable labs, exercises resize, interruption, a stalled request
+and lifecycle recovery, and checks termios and peer isolation. The real
+integration workflow runs it separately. make measure-top adds a minute
+each with and without the observer. See docs/reviews/milestone-3.md.
+
+make test-raven checks the snapshot during a broken watch rebuild and
+after repair. make test-river checks that the snapshot excludes both
+test participants and the generated message. These require the reviewed
+sources and application toolchains described above. Tests clean up their
+own labs. Keep the original checkout separate from test work directories.

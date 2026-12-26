@@ -172,3 +172,78 @@ evidence). These are historical, even while stopped. A frame check via
 open --lab-browser --headless --json reports frame_loaded separately.
 Listener still refers only to a host preview. No access URL or cookies
 are returned for lab Firefox.
+
+## berth top · since 20261226.3.0
+
+    berth top [--theme dark|light|mono] [--ascii]
+    berth top --once
+    berth --file path/to/berth.toml top --once --json
+
+The interactive command needs terminal input and output. Dark is the
+default. The background is inherited. NO_COLOR selects monochrome.
+Use --ascii for plain separators. Redirected input or output requires
+--once or --json. Both are noninteractive and --json implies --once.
+One valid snapshot exits 0 even for a stopped or partially observed lab.
+Check state and sources in scripts. Missing or invalid manifests exit 1
+with guidance on stderr. Argument errors exit 2.
+
+|Keys|Effect|
+|---|---|
+|1–4, Tab|Overview, Nodes, Apps, Events|
+|j/k or arrows, Enter|Move, open or close details. PgUp/PgDn scroll details|
+|/ then Enter|Filter by source substring. Esc cancels, backs out or clears|
+|f|Follow newest events after scrolling back|
+|Space, r|Freeze or resume display, request a sample. Collection continues while frozen|
+|?, q, Ctrl-C|Help, quit viewer, quit viewer|
+
+At 60×16 use the individual lists. At 80×24 and above Overview includes
+recent activity. Resize smaller windows to continue. The viewer reads
+the manifest once. Reopen after changing project configuration.
+
+### Snapshot schema 1
+
+docs/reviews/top.json contains a complete one-shot capture with whitespace
+added. Arrays preserve numeric node order, alphabetical app order and
+ascending event time. Edges sort by name. Null and the text question mark
+mean unknown or inapplicable. Zero is a measured count. Times are UTC.
+No peer observation survives a failed sample as a current value.
+
+* project and configured_nodes come from the manifest. project_id is the
+  first 12 hex digits of SHA-256 of its canonical path. generation identifies
+  the active lab using a digest of the boot ID, supervisor PID and
+  start ticks and network namespace. Treat it as an opaque correlation ID.
+* sampled_at_ms is Unix time at completion. duration_ms uses a monotonic
+  clock. observed_at_ms is the supervisor's row timestamp. age_ms measures
+  the interval to sample completion when the clocks agree. The viewer adds
+  monotonic elapsed time and marks samples at least three seconds old STALE.
+* state is absent, stopped, unavailable, running or degraded. A supervisor
+  timeout is unavailable. Each node has name, role, process (running, exited,
+  stopped or unknown), responsive, peer_id, error, reported and neighbors.
+  A live child can fail its diagnostics. reported is the returned count,
+  neighbors the outgoing observations matched by port and identity.
+* reciprocal contains each mutual edge once. one_sided contains directed
+  pairs. unmatched counts distinct graph anomalies. connected requires
+  the existing conservative reciprocal graph check, including no unexpected
+  peers. Missing diagnostics leave it null. Independently sampled rows may
+  disagree. No live rows means no measured edges, regardless of gateway setup.
+* applications contains name, built (last indexed digest), incomplete
+  (marker), build and deploy (latest retained attempts). Attempt id is local
+  to the writer journal. phase, started_ms, finished_ms, duration_ms, result
+  (started, ok, failed), reason, exit_code, revision and generation describe
+  that operation. Started means completion unrecorded. A host build may
+  have no generation. A failed compile may have no revision. Failure
+  categories are hints derived from bounded diagnostic prefixes.
+* deployed ties key and revision to mode, writer, reader and verified_at_s
+  (Unix seconds). pending is separate with no verification. browser_location
+  means host for local-preview, lab for web-container and null otherwise.
+  preview_listener records supervisor registration. available stays null.
+  The observation reads metadata without hashing the artifact tree or
+  fetching current state. Atomic files can describe different instants.
+* events carry id, time_ms, severity, source and description. One job row
+  advances from start to completion. Viewer-local IDs reset on reopening.
+  Log counts are historical and stamped when collected. dropped_events
+  combines journal and viewer evictions. skipped_bytes counts intentional
+  log tail skips in this viewer generation. Neither measures message loss.
+* sources maps checked operations to ok, inactive, failed or unavailable.
+  A successful lookup can return no record. Unattempted sources may be
+  absent. Existing ps, apps, watch and logs retain their own output schemas.

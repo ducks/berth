@@ -462,14 +462,17 @@ pub fn worker(probe: bool) -> Result<()> {
     outcome
 }
 fn owner(seconds: u64) -> Result<(UnixStream, i32, OwnedFd)> {
-    use rustix::process::{Pid, PidfdFlags, pidfd_open};
-    use std::os::unix::fs::MetadataExt;
     ensure!(state::active()?, "project is not running. Run berth up");
 
     let stream = UnixStream::connect(state::SOCKET)
         .context("cannot reach supervisor. Check .berth/supervisor.log")?;
     stream.set_read_timeout(Some(Duration::from_secs(seconds + 14)))?;
     stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+    verified_owner(stream)
+}
+fn verified_owner(stream: UnixStream) -> Result<(UnixStream, i32, OwnedFd)> {
+    use rustix::process::{Pid, PidfdFlags, pidfd_open};
+    use std::os::unix::fs::MetadataExt;
     let creds = getsockopt(&stream, PeerCredentials)?;
     let pid = creds.pid();
     ensure!(
@@ -680,9 +683,43 @@ fn launch(log: &Path, seconds: u64) -> Result<Status> {
 
 pub fn instance() -> Result<String> {
     let (_socket, pid, _pin) = owner(3)?;
-    Ok(fs::read_link(format!("/proc/{pid}/ns/net"))?
-        .display()
-        .to_string())
+    generation(pid)
+}
+
+// Namespace inodes are reusable even immediately after stop/start. Bind
+// observations and ongoing app operations to the same verified owner.
+// The caller keeps the authenticated connection and pidfd open.
+fn generation(pid: i32) -> Result<String> {
+    let net = fs::read_link(format!("/proc/{pid}/ns/net"))?;
+    let boot = fs::read_to_string("/proc/sys/kernel/random/boot_id")?;
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat"))?;
+    generation_id(&boot, pid, &stat, &net)
+}
+
+fn generation_id(boot: &str, pid: i32, stat: &str, net: &Path) -> Result<String> {
+    use sha2::{Digest, Sha256};
+    // comm (field 2) may contain spaces or parentheses. Field 22 is
+    // starttime in ticks since boot. Never export boot IDs or command names.
+    let start: u64 = stat
+        .rsplit_once(')')
+        .context("missing process identity")?
+        .1
+        .split_ascii_whitespace()
+        .nth(19)
+        .context("missing process start time")?
+        .parse()?;
+    let id = Sha256::digest(format!("{} {pid} {start} {}", boot.trim(), net.display()));
+    Ok(hex::encode(&id[..12]))
+}
+
+#[test]
+fn namespace_reuse_does_not_alias_generations() {
+    let net = Path::new("net:[111]");
+    let stat = |t| format!("99 (berth) worker) S {} {t} 17", "0 ".repeat(18));
+    let a = generation_id("boot1", 99, &stat(100), net).unwrap();
+    assert_ne!(a, generation_id("boot1", 99, &stat(101), net).unwrap());
+    assert_ne!(a, generation_id("boot2", 99, &stat(100), net).unwrap());
+    assert_ne!(a, generation_id("boot1", 100, &stat(100), net).unwrap());
 }
 
 pub(crate) fn preview(
@@ -713,4 +750,48 @@ pub(crate) fn preview(
         .remove(name)
         .context("missing preview listener")?;
     Ok((info, (status.status == "preview-new").then_some(stream)))
+}
+
+/// A single read-only Inspect request. Unlike owner(), this must never
+/// create the lifecycle lease or queue indefinitely behind a restart.
+pub(crate) fn sample(cancel: &std::sync::atomic::AtomicBool) -> Result<(String, Status)> {
+    use nix::sys::socket::{AddressFamily, SockFlag, SockType, UnixAddr, connect, socket};
+    let fd = socket(
+        AddressFamily::Unix,
+        SockType::Stream,
+        SockFlag::SOCK_CLOEXEC | SockFlag::SOCK_NONBLOCK,
+        None,
+    )?;
+    use std::os::fd::AsRawFd;
+    connect(fd.as_raw_fd(), &UnixAddr::new(state::SOCKET)?)?;
+    let (mut stream, pid, _pin) = verified_owner(fd.into())?;
+    let generation = generation(pid)?;
+    stream.write_all(&serde_json::to_vec(&Request {
+        action: Action::Inspect,
+        seconds: 1,
+    })?)?;
+    stream.shutdown(std::net::Shutdown::Write)?;
+    let mut reply = Vec::new();
+    let deadline = Instant::now() + Duration::from_millis(1450);
+    loop {
+        ensure!(
+            !cancel.load(std::sync::atomic::Ordering::Relaxed) && Instant::now() < deadline,
+            "sample interrupted"
+        );
+        let mut buf = [0; 8192];
+        match stream.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                ensure!(reply.len() + n <= 1024 * 1024, "oversize supervisor reply");
+                reply.extend_from_slice(&buf[..n])
+            }
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                poll(&mut [PollFd::new(stream.as_fd(), PollFlags::POLLIN)], 40u16)?;
+            }
+            Err(e) => return Err(e.into()),
+        }
+    }
+    let result: Reply = serde_json::from_slice(&reply)?;
+    let status = result.map_err(|_| anyhow::anyhow!("supervisor failed"))?;
+    Ok((generation, status))
 }

@@ -1,7 +1,7 @@
 // Both peers on the same private loopback. Never log invite codes or page output.
 const [driver,key] = process.argv.slice(2);
 let phase = 'launch';
-const nonce = require('node:crypto').randomUUID();
+const nonce = process.argv[5] || require('node:crypto').randomUUID();
 async function run() {
   const {firefox} = require(driver);
   const browser = await firefox.launch();

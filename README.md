@@ -9,7 +9,19 @@ without joining the public network.
 Run trusted tools inside the network with `berth exec`, inspect the peer
 graph and forward local development services. See https://berth.getmoist.dev/docs/ for the released workflow.
 
-## Run Raven from this checkout · unreleased
+## Watch a running lab · 20261226.3.0
+
+In a second terminal in the project, run `berth top`. Press 2 to see who
+answered, 3 to compare a failed build with the last independently checked
+revision, or 4 to follow events. Enter shows details. Quit with q and the
+lab keeps running. The viewer needs neither build approval nor a browser.
+
+Use `berth top --once` for plain text and `berth top --json` for one
+snapshot. A successful reader check is historical. The viewer never reads
+posts to test availability. See docs/getting-started.md for the Nushell
+walkthrough and docs/configuration.md for field definitions.
+
+## Run Raven from the repository · 20261226.3.0
 
 Use x86_64 Linux with unprivileged namespaces. From the repository root,
 review examples/upstream/fetch.py and examples/upstream/raven first.
@@ -31,7 +43,7 @@ production key or public deployment is involved. Use synthetic data only.
 For interactive use see examples/upstream/raven/README.md. Run
 berth open --lab-browser on a compatible local X display or add --headless
 for a frame check. See docs/reviews/milestone-2.5.md for Ping, River and
-the native Placeville variant. The published CLI predates these changes.
+the native Placeville variant.
 
 ## Sign a guestbook
 
@@ -39,7 +51,7 @@ Berth 20261226.2.0 adds trusted builds, private contract deployment and a
 browser preview. Get the example from the repository on x86_64 Linux.
 Review examples/guestbook before approving its build.
 
-    git clone --branch v20261226.2.0 https://github.com/ducks/berth.git
+    git clone --branch v20261226.3.0 https://github.com/ducks/berth.git
     cd berth
 
     nix develop .#guestbook -c nu
@@ -140,7 +152,7 @@ isolation = "local"
 | Applications | trust, build, deploy, apps, open, watch |
 | Prepare | init, validate, config, schema, doctor |
 | Run | up, start (alias), restart, restart --node node-2 |
-| Inspect | ps, inspect, peers, topology --format dot, logs -f |
+| Inspect | ps, inspect, peers, top, top --once --json, topology --format dot, logs -f |
 | Enter | exec -- sh, exec --node node-3 -- fdev query |
 | Relay an app | forward --port 8080, forward --list, forward --stop HOST_PORT |
 | End | stop, down, down --volumes |
