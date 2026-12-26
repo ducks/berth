@@ -135,3 +135,21 @@ are reaped. Stop closes listeners before draining nodes. A full restart
 requires a new open. The lab can be running without a deployed contract,
 and a verified contract can have no browser UI. No runtime health field
 asserts that a browser has interacted with the application.
+
+## Private web applications
+
+ADR 0009 adds a second artifact shape to the existing build and deployment
+journal. The website module walks the staged tree, validates the retrieved
+fdev container and hashes each asset. It never unpacks a remote path onto
+disk. The deployment client uses node-2's persistent client home and the
+same session guard as contract publishing. A website's signing key is
+independent of its asset digest. An incomplete marker gates deployment
+until a successful build commits its metadata. The previous deployment
+remains usable.
+
+Lab Firefox runs in a foreground exec session. The application lock
+protects selection and verification, then releases before browsing so
+watch can update a website. Neither the existing PID 1 protocol nor the
+preview listener is involved in serving native assets. The browser reads
+from the real node. Browser actions and app-specific assertions belong in
+the example tests.

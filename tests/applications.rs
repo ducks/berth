@@ -82,6 +82,10 @@ fn approval_and_passive_commands() {
     call(&d, &["build", "unknown"], false);
     assert!(!d.join("ran").exists());
     assert!(call(&d, &["build"], false).contains("exit status: 9"));
+    assert_eq!(
+        command(&d).arg("build").output().unwrap().status.code(),
+        Some(9)
+    );
     fs::write(
         d.join("berth.toml"),
         BASE.to_owned() + &app("a", "").replace("'sh'", "'missing-tool-berth'"),
@@ -197,4 +201,66 @@ fn legacy_volume_ownership() {
     fs::remove_file(unknown).unwrap();
     call(&d, &["down", "--volumes"], true);
     assert!(!root.join("nodes").exists())
+}
+
+#[test]
+fn web_build_review_and_artifacts() {
+    let tmp = tempdir().unwrap();
+    let d = project(tmp.path());
+    let manifest = BASE.to_owned() + &app("a", "") + "review=['make it']\n";
+    fs::write(
+        d.join("berth.toml"),
+        manifest.replace("review=['make it']", "review=['other']"),
+    )
+    .unwrap();
+    assert!(call(&d, &["validate"], false).contains("review files"));
+    fs::write(d.join("berth.toml"), &manifest).unwrap();
+    let script = r#"set -eu
+mkdir -p "$BERTH_OUT/website/my assets"
+echo '<h1>Hi</h1>' > "$BERTH_OUT/website/index.html"
+echo css > "$BERTH_OUT/website/my assets/index.css"
+"#;
+    fs::write(d.join("make it"), script).unwrap();
+    call(&d, &["trust"], true);
+    call(&d, &["build"], true);
+    let first = call(&d, &["apps", "--json"], true);
+    let json: serde_json::Value = serde_json::from_str(&first).unwrap();
+    let row = &json["applications"][0];
+    assert!(row["artifacts"]["website"].is_string());
+    assert!(row["browser_verified"].is_null());
+    assert!(row["independent_read"].is_null());
+    assert_eq!(row["listener"], false);
+    fs::write(d.join("make it"), format!("{script}touch ran\n")).unwrap();
+    assert!(call(&d, &["build"], false).contains("unapproved"));
+    assert!(!d.join("ran").exists());
+    call(&d, &["trust"], true);
+    fs::write(
+        d.join("berth.toml"),
+        manifest.replace("'make it','a'", "'make it','pin2'"),
+    )
+    .unwrap();
+    assert!(call(&d, &["build"], false).contains("unapproved"));
+    for extra in [
+        "rm \"$BERTH_OUT/website/index.html\"",
+        "ln -s / \"$BERTH_OUT/website/link\"",
+        "touch \"$BERTH_OUT/initial.bin\"",
+        "echo no > \"$BERTH_OUT/delegate\"",
+    ] {
+        fs::write(d.join("make it"), format!("{script}{extra}")).unwrap();
+        call(&d, &["trust"], true);
+        call(&d, &["build"], false);
+        let after: serde_json::Value =
+            serde_json::from_str(&call(&d, &["apps", "--json"], true)).unwrap();
+        assert_eq!(after["applications"][0]["built"], row["built"]);
+        assert_eq!(after["applications"][0]["build_incomplete"], true);
+    }
+    for args in [
+        vec!["open", "--print-url", "--lab-browser"],
+        vec!["open", "--headless"],
+    ] {
+        assert_eq!(
+            command(&d).args(args).output().unwrap().status.code(),
+            Some(2)
+        );
+    }
 }

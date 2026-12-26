@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased · Milestone 2.5
+
+* Stage websites and optional packaged delegates. Reconcile private signed
+  publications and compare retrieved assets through two peers.
+* Add disposable lab Firefox, a headless frame check and separate browser
+  and artifact observations. Keep the host preview and relay policy intact.
+* Reapprove changed review files and block deploy after incomplete builds.
+  Preserve host build exit codes. Add Ping, Raven, River and native Placeville tests.
+
 ## 20261226.2.0 · 2026-12-26 UTC · Milestone 2
 
 * Add optional schema 1 applications, explicit host trust, ordered builds,

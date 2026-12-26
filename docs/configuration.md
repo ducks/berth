@@ -79,6 +79,7 @@ manifest, use the following in addition to schema_version and project.
 | path | Relative app directory under the manifest, default "." |
 | build | Required nonempty array of strings. Program followed by exact arguments. Executes in path with the host environment and absolute BERTH_OUT |
 | watch | Required nonempty array of files or directories under path. Include every input. Missing inputs fail builds and watch retries on recreation |
+| review | Optional array of files also listed individually in watch. Default empty. Changes to these files require fresh approval, including during watch |
 | depends_on | Ordered array of other app names, default empty. Unknown, repeated, self and cyclic edges fail |
 
 Use plain relative paths without parent traversal, .git, .berth or symlinks.
@@ -117,7 +118,7 @@ A new network stays running for diagnosis. Use down to close it.
    record for each request and check build.files hashes under
    .berth/builds/REVISION. Restrict operations to the selected key, validate
    Host and Origin and keep CSP restrictive. Never proxy arbitrary API calls.
-   A native web bundle requires separate upstream integration.
+   For native delivery use the website layout below instead.
 3. Declare all inputs, run berth build and inspect berth apps. Outputs are
    flat, up to 64 regular owned single-link files of at most 8 MiB each,
    using ASCII alphanumerics, dots, hyphens and underscores. Only initial
@@ -133,3 +134,41 @@ A new network stays running for diagnosis. Use down to close it.
    stopped, move only the verified .berth/builds directory to a backup
    outside the checkout and rebuild. Keep node data, deployment records and
    shared Cargo targets. Old revisions otherwise accumulate locally.
+
+## Native website handoff
+
+A build may instead produce a directory BERTH_OUT/website with nonempty
+UTF-8 index.html and regular single-link assets. Use relative asset URLs
+or arrange a private base path as in examples/upstream/river. No links,
+more than 16 path components, more than 1024 files or over 32 MiB total.
+Only one sibling is permitted, an optional file named delegate containing
+the fdev V1 packaged delegate (8 MiB maximum). Keep it outside the web
+root. Never put secrets in assets. To combine a website with a state
+contract use separate applications with depends_on. The guestbook native
+example derives its state ID from the dependency's raw Wasm and parameters.
+
+For web-container deployments node-2 owns the local fdev website signing
+key named berth-APP. Protect .berth and keep the name stable. Losing the
+key prevents updates. The reader is node-3 or node-1 for two peers.
+A matching publish is reused. Different website contents can replace
+the last recorded version under the same key. Conflicting contents or a
+different delegate stop deployment. Stop and persistent down preserve
+keys and application state. Down --volumes discards them.
+
+Commands and the resolved application table already affect approval.
+Use review for helper contents that cannot be represented by argv alone.
+A reviewed script must be a regular file. Source edits, external tools,
+package caches and environment variables remain trusted. Restart watch
+after reapproval. Builds can access the host network. A failed build leaves
+the verified deployment openable but requires a successful build before
+deploy. Commands propagate direct host build exit codes.
+
+apps --json keeps schema_version 1. Each row adds artifacts (local file
+digests, with website representing the sorted asset map), build_incomplete,
+delivery (kind), browser_location (intended host or lab, otherwise null),
+independent_read (last verified artifact GET on a different peer, otherwise
+null), browser_authority and browser_verified (null without application
+evidence). These are historical, even while stopped. A frame check via
+open --lab-browser --headless --json reports frame_loaded separately.
+Listener still refers only to a host preview. No access URL or cookies
+are returned for lab Firefox.

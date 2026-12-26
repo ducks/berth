@@ -4,3 +4,6 @@ result
 .direnv/
 dist/
 __pycache__/
+/examples/upstream/*/source/
+/examples/upstream/river/website-id
+/examples/guestbook/native/node_modules/

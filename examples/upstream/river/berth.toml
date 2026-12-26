@@ -1,0 +1,9 @@
+schema_version = 1
+[project]
+name = "river"
+[network]
+nodes = 3
+[applications.river]
+build = ["python3", "build.py", "https://github.com/freenet/river.git", "ad75507b8433136b85c9cbf2cb077a912076f3f8"]
+review = ["build.py", "prepare.py"]
+watch = ["build.py", "source/ui/src", "source/ui/public", "source/ui/Dioxus.toml", "source/ui/package-lock.json", "source/Cargo.lock", "source/ui/assets/tailwind.css", "source/ui/build.rs", "source/common", "source/discover", "source/ui/Cargo.toml", "source/Cargo.toml", "website-id", "prepare.py"]

@@ -81,6 +81,13 @@ berth open
 berth down</code></pre>
       </div>
     </div>
+  <h3 id="lab-browser">Lab Firefox · unreleased</h3>
+    <p>In the Milestone 2.5 checkout, Raven posts through its own browser client. A separate peer reads the post. Firefox runs inside the private network. Your ordinary browser cannot use its node URL.</p>
+    <p>Review the Raven example and fetch script first. Enter the development shell from the repository root, fetch the pinned source and review it before running the test. Builds use your host network and filesystem.</p>
+    <pre><code>nix develop .#guestbook -c nu
+make fetch-raven
+# Review examples/upstream/raven/source
+make test-raven</code></pre>
   <h3 id="read-back">Verify a signature</h3>
     <p>Before shutdown, copy the key from <code>berth apps</code>. Replace KEY in the command below. Compare the returned message with your note.</p>
     <pre><code>berth exec --node node-3 -- fdev network execute get KEY --timeout 8</code></pre>

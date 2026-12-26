@@ -73,7 +73,7 @@ under https://github.com/freenet/freenet-core/tree/v1.0.0/crates .
 Forwarding an entire API socket would expose more than an application and
 would not establish the correct origin, grants or delegate permissions.
 Berth leaves these checks intact. The generic relay tests cover a controlled HTTP and WebSocket fixture.
-Native browser support still needs origin, cookie, CSP and delegate tests.
+The new lab Firefox path keeps the original upstream listener inside the namespace.
 
 ## Host builds and preview
 
@@ -100,4 +100,23 @@ browser storage are needed. The hostname is public local metadata. Host
 checks protect browser requests, not against local clients able to forge
 headers. Local users can potentially read or write. Use synthetic data.
 A different trusted adapter controls its own policy. The node API stays
-private. Native web containers and browser consent remain unverified.
+private. There is no native host-browser entrypoint.
+
+## Lab Firefox
+
+Only open --lab-browser opts into a fresh Playwright Firefox process via
+verified node-2 exec. Each invocation gets a temporary home and profile.
+The CLI passes the driver and browser installation paths and, in graphical
+mode, a local DISPLAY. No regular browser profile or X authority file is
+forwarded. Access to an X display and the shared filesystem requires
+trusted code. Never open unreviewed apps, enter real secrets or relax
+display permissions. A browser can reach other loopback services inside
+the same lab. API ports stay private. The normal shell, iframe, CSP, SDK
+and node permission checks apply unchanged. Profile disposal does not
+clear node-local delegate identities. Use disposable labs.
+
+The foreground launcher owns the profile through exit or ordinary
+cancellation. PID 1 teardown takes down browser processes as well.
+SIGKILL or host failure may leave temporary files. No host application
+socket, fallback preview, DNS change or global firewall rule is added.
+See docs/decisions/0009-native-browser.md.

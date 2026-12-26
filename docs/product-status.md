@@ -45,5 +45,15 @@ deploy, apps, open and watch. See examples/guestbook/README.md.
 Chromium submitted an entry through a local preview to node-2. A separate
 fdev client read the exact entry via node-3 and Firefox loaded it in a
 new session. This verifies a private state contract and a preview.
-Native web containers, delegated permissions and migrations remain open.
+The release contains no native browser launcher.
 The CLI ships on crates.io. The example and its Nix shell ship in the repository.
+
+## Working tree · 2.5
+
+Firefox inside the private network can load the real Freenet shell.
+Raven wrote a post and another peer returned it. Two distinct River
+members exchanged messages in a disposable private room. See
+docs/reviews/milestone-2.5.md for exact pins. These experiments require
+the checkout, extra build tools and trusted host builds. The host-facing
+preview remains separate. No general browser permission or host relay
+support is implied.

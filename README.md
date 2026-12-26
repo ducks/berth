@@ -9,6 +9,30 @@ without joining the public network.
 Run trusted tools inside the network with `berth exec`, inspect the peer
 graph and forward local development services. See https://berth.getmoist.dev/docs/ for the released workflow.
 
+## Run Raven from this checkout · unreleased
+
+Use x86_64 Linux with unprivileged namespaces. From the repository root,
+review examples/upstream/fetch.py and examples/upstream/raven first.
+
+    nix develop .#guestbook -c nu
+    make fetch-raven
+
+Review the pinned checkout under examples/upstream/raven/source and its
+build scripts. Then run the disposable demo from the same shell.
+
+    make test-raven
+
+This builds the upstream app, publishes a signed website inside a private
+three-peer lab and uses fresh Firefox profiles to post and reload. A separate
+client checks the exact post through node-3. Host builds have normal network
+and filesystem access. **The browser runs inside the lab.** No host URL,
+production key or public deployment is involved. Use synthetic data only.
+
+For interactive use see examples/upstream/raven/README.md. Run
+berth open --lab-browser on a compatible local X display or add --headless
+for a frame check. See docs/reviews/milestone-2.5.md for Ping, River and
+the native Placeville variant. The published CLI predates these changes.
+
 ## Sign a guestbook
 
 Berth 20261226.2.0 adds trusted builds, private contract deployment and a
@@ -26,8 +50,8 @@ Review examples/guestbook before approving its build.
 Approve the host build when prompted. Use berth open --print-url for
 headless use. Sign with synthetic data and run berth watch to rebuild on
 save. Refresh manually. Ctrl-C ends watch. Run berth down when done.
-The preview talks to a real state contract through node-2. Native Freenet
-web-container delivery remains unverified. See examples/guestbook/README.md
+The preview talks to a real state contract through node-2. This released workflow
+uses a host preview. See examples/guestbook/README.md
 for an independent node-3 query and make test-guestbook for the full test.
 Use berth up --network-only to skip all application work.
 

@@ -4,7 +4,7 @@ NIX ?= nix --extra-experimental-features 'nix-command flakes'
 .PHONY: datever datever-check help build release run check fmt fmt-check lint test test-unit test-integration test-freenet docs install clean ci schema schema-check nix-check dist
 
 help: ## Show available targets
-	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' Makefile
+	@awk -F ':.*## ' '/^[a-z -]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' Makefile
 build: ## Build debug CLI
 	$(CARGO) build --workspace --locked
 release: ## Build optimized CLI
@@ -84,3 +84,15 @@ test-guestbook: release ## Require real Freenet, Wasm, Chromium and Firefox
 	timeout -k 30s 480s node tests/integration/guestbook.mjs
 demo-guestbook: test-guestbook ## Run the disposable browser demo and save before/after screenshots
 	@echo 'See target/guestbook/before.png and target/guestbook/after.png'
+
+.PHONY: fetch-ping fetch-raven fetch-river test-ping test-raven test-river test-native test-website test-compatibility
+fetch-ping fetch-raven fetch-river: ## Fetch pinned Git source for review (network, no install)
+	python3 examples/upstream/fetch.py $(@:fetch-%=%)
+
+test-ping test-raven test-river test-native: release ## Require reviewed fetch, Wasm, fdev and example tools (see examples/upstream)
+	timeout -k 40s 1400s python3 tests/integration/upstream.py $(@:test-%=%)
+
+test-website: release ## Real website recovery, independent projects and Firefox cleanup
+	timeout -k 40s 360s python3 tests/integration/website.py
+
+test-compatibility: test-website test-freenet test-guestbook test-ping test-raven test-native ## Core real suite, River experiment separate

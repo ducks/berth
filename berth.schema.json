@@ -53,6 +53,13 @@
           "type": "string",
           "default": "."
         },
+        "review": {
+          "description": "Files whose contents must be approved again when edited.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "watch": {
           "type": "array",
           "items": {

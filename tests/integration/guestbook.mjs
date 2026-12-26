@@ -106,7 +106,9 @@ os.execv(real, [real, *sys.argv[1:]])
 }
 function watch(){
   const events=[]
-  watcher=spawn(cli,['watch','--json'],{cwd:a,env,stdio:['ignore','pipe','pipe']})
+  const copy=join(root,'watch-berth')
+  fs.copyFileSync(cli,copy)
+  watcher=spawn(copy,['watch','--json'],{cwd:a,env,stdio:['ignore','pipe','pipe']})
   let lines=''
   watcher.stdout.on('data',chunk=>{
     lines+=chunk
@@ -193,6 +195,8 @@ try {
   await fresh.getByText(nonce).waitFor()
   log("Watch edits"); const next=watch()
   await next()
+  // Cargo can replace the CLI while watch is still running.
+  fs.unlinkSync(join(root,'watch-berth'))
   const html=join(a,'web/index.html'), js=join(a,'web/app.js'), good=read(js)
   const changed=read(html).replace('You are here.','Town register')
   write(html+'~',changed)

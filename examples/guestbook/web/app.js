@@ -27,11 +27,7 @@ async function load(entry) {
   submit.disabled = refresh.disabled = true
   statusLine.textContent = entry ? 'Filing your note…' : 'Opening the register…'
   try {
-    const response = await fetch('/entries', entry ? {
-      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(entry)
-    } : {})
-    if (!response.ok) throw Error()
-    const entries = await response.json()
+    const entries = await exchange(entry)
     render(entries)
     if (entry) {
       form.reset()

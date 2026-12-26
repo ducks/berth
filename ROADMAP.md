@@ -11,8 +11,13 @@ observations, topology export and lifecycle hardening. See docs/product-status.m
 
 Placeville exercises trusted builds, dependency ordering, verified private
 state contracts, local preview and foreground rebuilds. See
-examples/guestbook/README.md. Next, explore an upstream-supported
-application-only listener with native origin, grants and delegate tests.
+examples/guestbook/README.md.
+
+## 2.5 · Upstream applications (working tree)
+
+Lab Firefox exercises real web containers. See docs/reviews/milestone-2.5.md
+for Ping, Raven, native Placeville and River. Investigate an upstream
+application-only listener before considering ordinary host browsers.
 Keep the private API boundary. Dependency locks, migrations and a broader
 fixture library remain open.
 

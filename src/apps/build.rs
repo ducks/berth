@@ -9,17 +9,28 @@ type Hashes = BTreeMap<String, String>;
 pub fn hash(data: impl AsRef<[u8]>) -> String {
     hex::encode(Sha256::digest(data))
 }
-pub fn approve(path: &Path, m: &Manifest, explicit: bool) -> Result<()> {
-    if m.applications.is_empty() {
-        return Ok(());
+pub fn approval(path: &Path, m: &Manifest) -> Result<String> {
+    let mut data = serde_json::to_vec(&(path, &m.applications))?;
+    for a in m.applications.values() {
+        for p in &a.review {
+            let file = a.path.join(p);
+            state::regular(&file)?;
+            data.extend_from_slice(
+                hash(fs::read(&file).with_context(|| format!("review {}", file.display()))?)
+                    .as_bytes(),
+            );
+        }
     }
+    Ok(hash(data))
+}
+pub fn approve(path: &Path, m: &Manifest, explicit: bool) -> Result<String> {
     let base = env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
         .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))
         .context("set XDG_STATE_HOME")?;
     ensure!(base.is_absolute(), "expected absolute state path");
     let dir = base.join("berth");
-    let token = hash(serde_json::to_vec(&(path, &m.applications))?);
+    let token = approval(path, m)?;
     let file = dir.join(hash(path.as_os_str().as_encoded_bytes()));
     if !explicit {
         if dir.try_exists()? {
@@ -30,7 +41,7 @@ pub fn approve(path: &Path, m: &Manifest, explicit: bool) -> Result<()> {
             );
             state::regular(&file)?;
             if file.try_exists()? && read::<String>(&file)? == token {
-                return Ok(());
+                return Ok(token);
             }
         }
         use std::io::IsTerminal;
@@ -52,7 +63,8 @@ pub fn approve(path: &Path, m: &Manifest, explicit: bool) -> Result<()> {
         !dir.canonicalize()?.starts_with(env::current_dir()?),
         "approval must live outside project"
     );
-    save(&file, &token)
+    save(&file, &token)?;
+    Ok(token)
 }
 
 fn collect(path: &Path, files: &mut Hashes) -> Result<()> {
@@ -137,6 +149,10 @@ fn artifacts(dir: &Path) -> Result<Hashes> {
                 && files.len() < 64,
             "invalid artifact or too many files"
         );
+        if n == "website" {
+            files.insert(n.into(), website::local(&p)?);
+            continue;
+        }
         state::regular(&p)?;
         ensure!(p.metadata()?.len() <= 8 * 1024 * 1024, "oversize {n}");
         let data = fs::read(&p)?;
@@ -144,7 +160,17 @@ fn artifacts(dir: &Path) -> Result<Hashes> {
             !data.is_empty() || matches!(n, "parameters.bin" | "initial.bin"),
             "empty {n}"
         );
-        if n == "contract.wasm" {
+        if n == "delegate" {
+            ensure!(
+                data.len() > 40
+                    && data[..8] == [0; 8]
+                    && blake3::hash(&data[40..]).as_bytes() == &data[8..40],
+                "invalid packaged delegate"
+            );
+            wasmparser::Validator::new()
+                .validate_all(&data[40..])
+                .context("invalid delegate Wasm")?;
+        } else if n == "contract.wasm" {
             wasmparser::Validator::new()
                 .validate_all(&data)
                 .context("invalid Wasm")?;
@@ -179,6 +205,16 @@ fn artifacts(dir: &Path) -> Result<Hashes> {
         }
         files.insert(n.to_owned(), hash(data));
     }
+    if files.contains_key("website") {
+        ensure!(
+            files
+                .keys()
+                .all(|k| matches!(k.as_str(), "website" | "delegate")),
+            "website cannot include contract or preview artifacts"
+        );
+        return Ok(files);
+    }
+    ensure!(!files.contains_key("delegate"), "delegate requires website");
     for n in ["contract.wasm", "parameters.bin", "initial.bin"] {
         ensure!(files.contains_key(n), "missing artifact {n}")
     }
@@ -233,9 +269,34 @@ fn tools() -> Hashes {
     tools
 }
 
+#[derive(Debug)]
+pub struct BuildExit(pub std::process::ExitStatus);
+impl std::fmt::Display for BuildExit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "build failed ({}). Previous deployment retained. Fix the build and retry",
+            self.0
+        )
+    }
+}
+impl std::error::Error for BuildExit {}
+
+pub fn incomplete(name: &str) -> PathBuf {
+    Path::new(ROOT).join(format!("{name}.incomplete"))
+}
+
 pub fn run(job: &Job, name: &str, deps: Hashes) -> Result<Build> {
     let a = &job.manifest.applications[name];
+    // Keep the last verified set for open, but never deploy it as the
+    // output of a failed build, even if its watched inputs are identical.
+    let marker = incomplete(name);
+    save(&marker, &true)?;
     let inputs = inputs(a)?;
+    ensure!(
+        approval(&job.path, &job.manifest)? == job.approval,
+        "review files changed. Review and run berth trust again"
+    );
     let stage = tempfile::tempdir_in(ROOT)?;
     use std::os::unix::fs::PermissionsExt;
     fs::set_permissions(stage.path(), fs::Permissions::from_mode(0o700))?;
@@ -268,7 +329,9 @@ pub fn run(job: &Job, name: &str, deps: Hashes) -> Result<Build> {
         }
         thread::sleep(Duration::from_millis(100));
     };
-    ensure!(status.success(), "build failed ({status})");
+    if !status.success() {
+        return Err(BuildExit(status).into());
+    }
     let files = artifacts(stage.path())?;
     let b = Build {
         version: 1,
@@ -286,5 +349,6 @@ pub fn run(job: &Job, name: &str, deps: Hashes) -> Result<Build> {
     }
     b.verify(name)?;
     save(&Build::index(name), &b)?;
+    fs::remove_file(marker)?;
     Ok(b)
 }

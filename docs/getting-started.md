@@ -101,3 +101,26 @@ Confirm trust only after review. Use berth open --print-url for a headless
 host. See examples/guestbook/README.md for signing, independent retrieval
 and watch. To start just the network use berth up --network-only. Released
 20261226.1.0 binaries predate these additions.
+
+## A real upstream application (unreleased)
+
+Review examples/upstream/raven and examples/upstream/fetch.py first.
+In the development checkout use the following from the root.
+
+    nix develop .#guestbook -c nu
+    make fetch-raven
+
+Inspect examples/upstream/raven/source. Only proceed with trusted code.
+Run make test-raven to exercise a complete disposable browser session.
+For a retained lab use the same shell and run
+
+    cd examples/upstream/raven
+    berth trust
+    berth up
+    berth apps
+    berth open --lab-browser --headless
+    berth down
+
+Omit --headless on a compatible local X display for interactive Firefox.
+The headless check verifies the shell and frame. The test also verifies
+behavior through a separate peer. Lab ports are private to the namespace.

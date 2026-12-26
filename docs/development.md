@@ -129,3 +129,27 @@ streams one JSON object per completed stage with schema_version, app,
 operation, result, duration_ms and id (revision or key, null on failure).
 Build output and error details go to stderr. Preflight errors may have no
 stdout. Always check exit status. Never put secrets into manifest argv.
+
+## Upstream compatibility
+
+Use nix develop .#guestbook -c nu from the checkout. It adds Git, xxd,
+b3sum, Node, npm and a Playwright driver and browsers. Before each fetch
+review examples/upstream/fetch.py and the example's manifest. Fetches
+access GitHub but never install or run project code.
+
+    make fetch-ping fetch-raven
+    # Inspect both source trees, sidecars and their dependencies first.
+    make test-compatibility
+
+This includes test-website, test-freenet, test-guestbook, test-ping, test-raven and
+test-native. Run them individually to isolate failures. Each upstream
+test clones the reviewed revision into a fresh directory with spaces and
+uses a temporary approval store. Build tools use the host network and
+caches. Keep multiple GiB free under TMPDIR. A missing checkout or
+capability fails the selected suite. Avoid replacing the test executable
+during a run. Set BERTH_BIN to an absolute stable binary for experiments.
+
+Run make fetch-river separately. Inspect the source, provision dx as
+described in examples/upstream/river/README.md and run make test-river.
+The Dioxus toolchain is separate from the flake. See
+docs/reviews/milestone-2.5.md for results and limitations.
