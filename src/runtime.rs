@@ -1,5 +1,6 @@
 //! PID 1 keeps exclusive ownership of all Child handles. No client signals stored PIDs.
 use crate::access::Forward;
+use crate::preview;
 use crate::{
     config::Manifest,
     freenet::{self, Node, Observation},
@@ -26,6 +27,8 @@ pub struct Status {
     pub status: String,
     pub supervisor_pid: Option<i32>,
     #[serde(default)]
+    pub previews: std::collections::BTreeMap<String, preview::Info>,
+    #[serde(default)]
     pub forwards: Vec<Forward>,
     #[serde(default)]
     pub versions: Vec<String>,
@@ -36,6 +39,7 @@ impl Status {
         Self {
             status: name.into(),
             nodes: vec![],
+            previews: Default::default(),
             forwards: vec![],
             versions: vec![],
             supervisor_pid: None,
@@ -53,6 +57,7 @@ enum Action {
         node: u8,
         forward: Option<Forward>,
     },
+    Preview(preview::Launch),
     Unregister(u16),
 }
 #[derive(Serialize, Deserialize)]
@@ -140,6 +145,7 @@ fn snapshot(nodes: &mut [Node], deadline: Instant) -> Result<Status> {
         }
         .into(),
         nodes: observed,
+        previews: Default::default(),
         forwards: vec![],
         versions: vec![],
         supervisor_pid: None,
@@ -158,12 +164,14 @@ fn ready(nodes: &mut [Node], end: Instant, gateway: bool, starting: bool) -> Res
         for n in &s.nodes {
             ensure!(n.namespace_pid.is_some(), "{}: {:?}", n.name, n.error);
         }
+        let healthy = s.status == "running" || (gateway && s.nodes[0].peers.is_some());
+        let remaining = end.saturating_duration_since(Instant::now());
         ensure!(
-            Instant::now() < end,
+            !remaining.is_zero() && (healthy || remaining > TICK),
             "readiness timed out. Check 'berth logs'. Last observation: {:?}",
             s.nodes
         );
-        if s.status == "running" || (gateway && s.nodes[0].peers.is_some()) {
+        if healthy {
             return Ok(s);
         }
         thread::sleep(TICK);
@@ -172,7 +180,9 @@ fn ready(nodes: &mut [Node], end: Instant, gateway: bool, starting: bool) -> Res
 fn handle(nodes: &mut [Node], request: &Request) -> Result<Status> {
     let budget = Duration::from_secs(request.seconds.clamp(1, 3600));
     match request.action {
-        Action::Attach { .. } | Action::Unregister(_) => bail!("invalid dispatch"),
+        Action::Preview(_) | Action::Attach { .. } | Action::Unregister(_) => {
+            bail!("invalid dispatch")
+        }
         Action::Inspect => snapshot(nodes, Instant::now() + budget),
         Action::Stop => {
             freenet::stop(nodes, budget)?;
@@ -260,8 +270,14 @@ fn dispatch(
 
 // PID 1 adopts orphaned grandchildren, including background tasks from exec.
 // Never steal a Child wait status from the node adapter or an in-flight probe.
-fn reap(nodes: &mut [Node]) -> Result<()> {
+fn reap(nodes: &mut [Node], previews: &mut preview::Children) -> Result<()> {
     let mut managed = vec![];
+    for (child, _) in previews.values_mut() {
+        if child.try_wait()?.is_none() {
+            managed.push(child.id());
+        }
+    }
+    previews.retain(|_, (child, _)| managed.contains(&child.id()));
     for n in nodes {
         if n.alive()? {
             managed.push(n.pid());
@@ -290,8 +306,9 @@ fn serve(
 ) -> Result<()> {
     listener.set_nonblocking(true)?;
     let mut links = Links::new();
+    let mut previews = preview::Children::new();
     loop {
-        reap(nodes)?;
+        reap(nodes, &mut previews)?;
         let mut fds = [PollFd::new(listener.as_fd(), PollFlags::POLLIN)];
         // wait_timeout installs a SIGCHLD handler. A node crash or an
         // adopted child exiting interrupts poll and is a reason to reap.
@@ -330,16 +347,57 @@ fn serve(
         let Ok(req) = serde_json::from_str::<Request>(&line) else {
             continue;
         };
-        let reply = dispatch(nodes, manifest, &mut links, &req)
-            .map(|mut s| {
-                s.forwards = links.iter().map(|(f, _)| *f).collect();
-                s.versions = versions.clone();
-                s
-            })
-            .map_err(|e| format!("{e:#}"));
+        if matches!(req.action, Action::Stop) {
+            // Closing the lease alone races PID namespace teardown. Reap
+            // listeners before advertising that the project has stopped.
+            for (_, (mut child, _)) in std::mem::take(&mut previews) {
+                if child.try_wait()?.is_none() {
+                    child.kill()?;
+                    child.wait()?;
+                }
+            }
+        }
+        let reply = match &req.action {
+            Action::Preview(p) => {
+                let existing = previews.contains_key(&p.name);
+                preview::launch(&stream, p, &mut previews)
+                    .map(|_| Status::idle(if existing { "preview" } else { "preview-new" }))
+            }
+            _ => dispatch(nodes, manifest, &mut links, &req),
+        }
+        .map(|mut s| {
+            s.previews = previews
+                .iter()
+                .map(|(n, (_, i))| (n.clone(), i.clone()))
+                .collect();
+            s.forwards = links.iter().map(|(f, _)| *f).collect();
+            s.versions = versions.clone();
+            s
+        })
+        .map_err(|e| format!("{e:#}"));
         let sent = writeln!(stream, "{}", serde_json::to_string(&reply)?).is_ok();
         if matches!(req.action, Action::Stop) {
             return Ok(());
+        }
+        if let Action::Preview(p) = &req.action
+            && reply.as_ref().is_ok_and(|s| s.status == "preview-new")
+        {
+            // A new listener only survives the requesting CLI after its
+            // host-side HTTP probe succeeds. Reopens never revoke a live URL.
+            let mut ack = [0];
+            let committed = sent
+                && stream
+                    .set_read_timeout(Some(Duration::from_secs(7)))
+                    .is_ok()
+                && stream.read_exact(&mut ack).is_ok()
+                && ack == [1];
+            if !committed
+                && let Some((mut child, _)) = previews.remove(&p.name)
+                && child.try_wait()?.is_none()
+            {
+                child.kill()?;
+                child.wait()?;
+            }
         }
         if sent
             && reply.is_ok()
@@ -526,7 +584,7 @@ pub fn down(seconds: u64, volumes: bool, path: &Path) -> Result<Status> {
         && (volumes || !m.network.persistent)
     {
         ensure!(
-            volumes || Manifest::load(path)? == m,
+            volumes || Manifest::load(path)?.network_only() == m,
             "ephemeral state differs from manifest. Refusing automatic removal"
         );
         state::remove(&m)?;
@@ -570,21 +628,27 @@ pub fn up(m: &Manifest, seconds: u64, restart: bool, index: Option<u8>) -> Resul
     let log = Path::new(".berth/supervisor.log");
     state::regular(log)?;
     let end = Instant::now() + Duration::from_secs(seconds);
-    match launch(log, seconds) {
+    // Small isolated rings can stall after relay rejection even with
+    // responsive APIs. Reserve one fresh bootstrap within a long deadline.
+    let first = if seconds >= 40 { seconds / 2 } else { seconds };
+    match launch(log, first) {
         Err(e)
-            if e.to_string()
+            if (e
+                .to_string()
                 .to_ascii_lowercase()
                 .contains("address already in use")
+                || (first < seconds && e.to_string().contains("readiness timed out")))
                 && Instant::now() < end
                 && !state::active()? =>
         {
+            eprintln!("Initial bootstrap failed. Retrying once in a fresh private namespace");
             launch(
                 log,
                 end.saturating_duration_since(Instant::now())
                     .as_secs()
                     .max(1),
             )
-            .context("retry in a fresh namespace after port conflict")
+            .context("retry in a fresh namespace after failed bootstrap")
         }
         result => result,
     }
@@ -612,4 +676,41 @@ fn launch(log: &Path, seconds: u64) -> Result<Status> {
     s.supervisor_pid = Some(getsockopt(&stream, PeerCredentials)?.pid());
     input.write_all(&[1])?;
     Ok(s)
+}
+
+pub fn instance() -> Result<String> {
+    let (_socket, pid, _pin) = owner(3)?;
+    Ok(fs::read_link(format!("/proc/{pid}/ns/net"))?
+        .display()
+        .to_string())
+}
+
+pub(crate) fn preview(
+    name: &str,
+    key: &str,
+    revision: &str,
+    adapter: &str,
+) -> Result<(preview::Info, Option<UnixStream>)> {
+    let (mut stream, _, _pin) = owner(3)?;
+    let action = Action::Preview(preview::Launch {
+        name: name.into(),
+        key: key.into(),
+        revision: revision.into(),
+        adapter: adapter.into(),
+    });
+    writeln!(
+        stream,
+        "{}",
+        serde_json::to_string(&Request { action, seconds: 3 })?
+    )?;
+    preview::send(&stream)?;
+    let mut line = String::new();
+    BufReader::new((&stream).take(65536)).read_line(&mut line)?;
+    let reply: Reply = serde_json::from_str(&line)?;
+    let mut status = reply.map_err(anyhow::Error::msg)?;
+    let info = status
+        .previews
+        .remove(name)
+        .context("missing preview listener")?;
+    Ok((info, (status.status == "preview-new").then_some(stream)))
 }

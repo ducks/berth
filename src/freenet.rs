@@ -104,7 +104,7 @@ pub fn api(i: u8) -> u16 {
 pub fn udp(i: u8) -> u16 {
     31000 + u16::from(i)
 }
-fn gateway() -> Result<String> {
+pub(crate) fn gateway() -> Result<String> {
     let mut secret = [0u8; 32];
     hex::decode_to_slice(
         fs::read(home(1).join("data/secrets/transport_keypair"))?,

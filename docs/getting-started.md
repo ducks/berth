@@ -84,3 +84,20 @@ source checkout for ongoing use. For a direct install from GitHub use
 nix profile install github:ducks/berth. Developer access requires
 freenet-berth 20261226.1.0 or later. Restart older running projects
 with the new CLI before using exec or forward.
+
+## Application workflow from this checkout
+
+From Nushell at the repository root, first review examples/guestbook.
+If flakes are disabled set $env.NIX_CONFIG = 'experimental-features = nix-command flakes'.
+
+    nix develop .#guestbook -c nu
+    cd examples/guestbook
+    berth up
+    berth open
+    berth apps
+    berth down
+
+Confirm trust only after review. Use berth open --print-url for a headless
+host. See examples/guestbook/README.md for signing, independent retrieval
+and watch. To start just the network use berth up --network-only. Released
+20261226.1.0 binaries predate these additions.

@@ -3,6 +3,12 @@
   "title": "Manifest",
   "type": "object",
   "properties": {
+    "applications": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Application"
+      }
+    },
     "network": {
       "$ref": "#/$defs/Network",
       "default": {
@@ -27,6 +33,39 @@
     "project"
   ],
   "$defs": {
+    "Application": {
+      "type": "object",
+      "properties": {
+        "build": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "depends_on": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "path": {
+          "type": "string",
+          "default": "."
+        },
+        "watch": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "build",
+        "watch"
+      ]
+    },
     "Isolation": {
       "type": "string",
       "enum": [

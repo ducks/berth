@@ -13,7 +13,7 @@ Each node starts with a clean environment, a project-local HOME and
 working directory, explicit paths, explicit loopback addresses and private
 bootstrap flags. Update and telemetry switches are off. API TCP and peer
 UDP ports are local to that namespace. The CLI runs version commands with
-a temporary HOME. It never runs a publish command during normal operation.
+a temporary HOME. Network-only operations never publish.
 
 This is a network boundary for trusted software. The host filesystem,
 pathname Unix sockets and same-user processes are not sandboxed. A privileged
@@ -72,6 +72,32 @@ See core/src/server/client_api.rs and core/src/client_events/websocket.rs
 under https://github.com/freenet/freenet-core/tree/v1.0.0/crates .
 Forwarding an entire API socket would expose more than an application and
 would not establish the correct origin, grants or delegate permissions.
-Berth leaves these checks intact. The HTTP and WebSocket tests cover a
-controlled fixture only. A real browser application needs separate origin,
-cookie, CSP, WebSocket and delegate verification in Milestone 2.
+Berth leaves these checks intact. The generic relay tests cover a controlled HTTP and WebSocket fixture.
+Native browser support still needs origin, cookie, CSP and delegate tests.
+
+## Host builds and preview
+
+**Host build commands have your ordinary filesystem, environment and
+network access.** Review the scripts and their dependencies. The approval
+covers future edits at that path. Never authorize an untrusted checkout.
+Use up --network-only to avoid builds. Berth's deploy path and Placeville's
+client enter or inherit the verified private network. No ordinary host
+Freenet destination is consulted for those requests.
+
+The preview is an explicit exception for inbound access. The host binds
+127.0.0.1 on a kernel-assigned port. A dedicated socket is passed to the
+approved adapter. It can accept host requests without an outbound host
+route. This is distinct from the generic foreground forward. The adapter
+inherits no browser profile, bearer token or node key. A random 128-bit
+label under .localhost creates a new origin for each listener lifetime.
+Reopening in that lifetime reuses it. A reclaimed port has a different
+hostname. Use the exact printed URL.
+
+Placeville checks Host, same-origin JSON writes and fetch context, limits
+body size and clients, and serves three static routes and /entries. Its CSP
+forbids framing, forms and third-party clients. No CORS grants, cookies or
+browser storage are needed. The hostname is public local metadata. Host
+checks protect browser requests, not against local clients able to forge
+headers. Local users can potentially read or write. Use synthetic data.
+A different trusted adapter controls its own policy. The node API stays
+private. Native web containers and browser consent remain unverified.

@@ -36,7 +36,7 @@ flowchart LR
 4. Run bounded fdev diagnostics in parallel. Match the listener, connection
    count and local addresses. Traverse reciprocal edges. Require every
    expected peer to be reachable. Retry observations to the readiness
-   deadline. No ordinary operation publishes a contract.
+   deadline. Network provisioning alone never publishes a contract.
 5. Report readiness and require a client acknowledgment. EOF during startup
    triggers cleanup. The worker owns live Child handles and periodically
    reaps exits. Later commands use a local request and response, acquiring
@@ -64,7 +64,7 @@ under .berth and does not follow symlinks. Owner, lock, lease and the last
 supervisor diagnostic file can remain after deletion.
 
 The next extension point is a stable upstream diagnostics API in freenet.rs.
-Keep lifecycle commands independent of future application deployment.
+The network runtime only compares network and project intent.
 
 ## Developer access
 
@@ -88,3 +88,50 @@ saved policy. Unexpected files at the nodes or node-home level, hard links,
 symlinks and nonprivate directories stop cleanup. Project volumes include
 client homes. The CLI supplies no browser credentials and never builds or
 deploys applications as part of access.
+
+## Applications
+
+ADR 0008 keeps the orchestrator independent of the example. src/apps/build.rs
+hashes sorted declared paths, contents and executable configuration.
+Version 1 build records include dependency record hashes, available tool
+versions, per-file SHA-256 and an output revision. A private stage under
+.berth/builds is renamed before replacing APP.json. Each host build has a
+15 minute deadline and separate process group. SIGINT and SIGTERM cancel
+the group while its leader remains an owned, unreaped child. Scripts must
+run synchronously and avoid starting detached services.
+
+src/apps/mod.rs takes apps.lock per batch. It drops the lifecycle lock
+during builds and private client operations, reacquiring it around checks
+and promotion. Watch polls content every 250 ms, coalesces saves after
+300 ms of quiet and compares against the pre-build observation on return.
+It keeps one active batch. Edits during a build cause stale input rejection
+and a subsequent pass. The lock is free between batches. Stop cancels
+work when the original namespace disappears. A watcher never calls up.
+Budgets of 40 seconds or longer reserve half the startup time for one
+fresh bootstrap if the peer graph times out. Both attempts need full
+diagnostics. Rejection by a relay can stall an otherwise live lab.
+
+src/apps/deploy.rs calls the same binary's exec with the expected network
+namespace identity. exec checks the live owner under the project lock
+before attachment. Only fixed fdev operations enter this path. The
+project supplies artifacts, never an endpoint. Derive the identifier,
+check launch metadata and graph, GET on node-2 and require explicit
+absence on two peers before a new PUT. Require a matching initial GET
+even when PUT returns an error. Existing deployments require successful
+read-back. The verifier uses node-3 or node-1 on two-node networks.
+A concurrent update can cause a comparison failure. Retry after convergence.
+
+A version 1 pending record precedes PUT. Last verified deployment JSON
+under .berth/nodes/node-1/apps is replaced only after confirmation and
+input revalidation. It binds a build to the persistent gateway public
+identity, key, client roles, runtime versions and verification time.
+Journal and deployment follow node data on volume deletion. Build history
+and trust outlive the network. Application edits do not alter state.json.
+
+src/preview.rs transfers a bound listener via the local control socket.
+PID 1 launches a direct child in the lab. A new preview requires an HTTP
+probe and an acknowledgement within seven seconds. Aborted handshakes
+are reaped. Stop closes listeners before draining nodes. A full restart
+requires a new open. The lab can be running without a deployed contract,
+and a verified contract can have no browser UI. No runtime health field
+asserts that a browser has interacted with the application.

@@ -1,0 +1,19 @@
+[package]
+name = "placeville"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+[lib]
+crate-type = ["cdylib","rlib"]
+
+[dependencies]
+serde = { version="1", features=["derive"] }
+serde_json = "1"
+freenet-stdlib = { version = "=0.12.4", features = ["contract"] }
+
+[features]
+default = ["freenet-main-contract"]
+freenet-main-contract = []
+trace = ["freenet-stdlib/trace"]

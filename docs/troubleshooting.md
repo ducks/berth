@@ -47,3 +47,28 @@ merge two projects' secret stores. Do not use process-name-wide cleanup.
 * A private directory with unexpected content blocks deletion. Inspect
   files while stopped, preserve anything valuable outside .berth and
   restore the expected layout. Never change ownership of unrelated paths.
+
+## Applications
+
+* **Unapproved build** — inspect the checkout before berth trust. A moved
+  project or changed application configuration requires a new decision.
+  Trust never repairs moved node state. Use up --network-only to skip apps.
+* **Missing Wasm or UI tools** — enter nix develop .#guestbook from the
+  repository root before starting the lab. The supervisor retains its PATH.
+  Stop and start inside the correct shell if python3 was absent at launch.
+  Check cargo fetch --locked in the contract directory for missing crates.
+* **Deploy failed** — check berth ps and berth apps --json. Retry berth
+  deploy for a pending write. A failed GET is not proof of missing state.
+  Never discard the journal to fix a timeout. Restore a mismatched record
+  with its matching volume. If a key changed, restore the original Wasm
+  and parameters. Different compiler builds can change the identifier.
+* **Stale inputs or lock busy** — wait for the active operation. Run berth
+  build then berth deploy. Restart watch after manifest edits. A failed
+  watch event leaves the verified deployment available. Stop before
+  replacing a running adapter. Inspect unexpected deployment files while
+  stopped and back them up outside the volume before intentional cleanup.
+* **Preview unavailable** — run berth open APP --print-url after a
+  successful deployment. Use the exact .localhost name including port,
+  without a proxy. Check xdg-open and the graphical session for automatic
+  launch. A full stop invalidates previous URLs. A contract-only build
+  cannot be opened. Restart an older supervisor to enable the new protocol.

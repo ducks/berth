@@ -50,6 +50,9 @@ fn verify(m: &Manifest, node: u8) -> Result<()> {
 
 pub fn execute(lock: File, m: &Manifest, node: u8, cwd: &Path, argv: &[OsString]) -> Result<i32> {
     verify(m, node)?;
+    if let Ok(expected) = env::var("BERTH_EXPECT_NET") {
+        ensure!(runtime::instance()? == expected, "project network changed");
+    }
     let (fd, _link) = runtime::attach(m, node, None)?;
     let root = env::current_dir()?;
     let base = root.join(freenet::home(node));

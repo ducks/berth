@@ -16,9 +16,11 @@ check: ## Type check workspace
 fmt: ## Format CLI and contract
 	$(CARGO) fmt --all
 	$(CARGO) fmt --manifest-path tests/contract/Cargo.toml
+	$(CARGO) fmt --manifest-path examples/guestbook/contract/Cargo.toml
 fmt-check: ## Check formatting
 	$(CARGO) fmt --all -- --check
 	$(CARGO) fmt --manifest-path tests/contract/Cargo.toml -- --check
+	$(CARGO) fmt --manifest-path examples/guestbook/contract/Cargo.toml -- --check
 lint: ## Deny Clippy warnings
 	$(CARGO) clippy --locked --workspace --all-targets -- -D warnings
 test: ## Run ordinary Rust tests, including doctests
@@ -73,3 +75,12 @@ site-dev: site-build ## Preview on loopback
 	python3 -m http.server 4173 --bind 127.0.0.1 --directory site/dist
 site-test: site-build ## Check the site and capture responsive proofs
 	npm --prefix site test
+
+.PHONY: test-apps demo-guestbook test-guestbook
+test-apps: ## Portable CLI application tests and native guestbook contract tests
+	$(CARGO) test --locked --test applications
+	$(CARGO) test --locked --manifest-path examples/guestbook/contract/Cargo.toml
+test-guestbook: release ## Require real Freenet, Wasm, Chromium and Firefox
+	timeout -k 30s 480s node tests/integration/guestbook.mjs
+demo-guestbook: test-guestbook ## Run the disposable browser demo and save before/after screenshots
+	@echo 'See target/guestbook/before.png and target/guestbook/after.png'

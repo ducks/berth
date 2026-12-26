@@ -59,3 +59,28 @@ These are smoke measurements. The setups differ and do not establish
 a causal speedup. Watch command latency outliers and upstream diagnostics
 cost at larger node counts. The subsequent SIGCHLD retry fix affects
 interrupted waits. Normal request handling uses the same poll path.
+
+## Milestone 2 · Placeville local preview
+
+One paired smoke run of make test-guestbook on Manjaro Linux 6.6.162-2,
+Intel i7-7700K, 8 logical CPUs and 31 GiB RAM, Rust 1.100.1, Node 24.14.1,
+Chromium 159.0.8154.6, Freenet 1.0.0 and fdev 0.3.344. Release CLI.
+Two fresh five-peer labs shared one temporary Cargo target. Registry
+sources, CLI, browsers and runtime binaries were already provisioned.
+Cold means empty contract target. Warm means cached target and another
+live lab. The warm run deliberately lost the PUT acknowledgement and
+confirmed by GET. Neither run measures a full software installation.
+
+| Phase (ms) | Cold | Warm |
+|---|---:|---:|
+| up --network-only | 1454 | 1348 |
+| Host build and promotion | 13850 | 246 |
+| Private deployment and verification | 1229 | 1432 |
+| open through first rendered list, browser already running | 271 | 253 |
+
+Submit to decoded node-3 observation took 283 ms. A fresh Firefox 159
+session opened the same register in 275 ms. Samples exclude inter-command
+overhead and are unsuitable as latency guarantees. Earlier development
+runs included a setup timeout during heavy disk activity and a graph
+timeout after relay rejections. Keep these failures visible when assessing
+future readiness changes.

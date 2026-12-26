@@ -66,3 +66,22 @@ berth down</code></pre>
     </div>
     <p class="note">For a trusted app listening on project port 8080, run <code>berth forward --port 8080</code> in another terminal while the network is running. Use the printed loopback address. Ctrl-C closes the relay. Only ports 8000–8999 are eligible. Freenet management APIs stay private.</p>
   </section>
+  <section id="guestbook">
+    <h2><span>05</span>Sign the guestbook</h2>
+    <div class="split">
+      <div><h3>Available since 20261226.2.0</h3>
+        <p>Review the Placeville example before approving its host build. The preview writes to a real private contract through node-2. See <code>examples/guestbook/README.md</code> or <a href="#read-back">read it from node-3</a>.</p>
+        <p>The CLI includes the application commands. Get the <a href="https://github.com/ducks/berth/tree/v20261226.2.0/examples/guestbook">example and build instructions</a> from the repository. Native Freenet web containers remain separate from this preview.</p>
+      </div>
+      <div class="panel"><div class="bar">From the repository root</div>
+        <pre><code>nix develop .#guestbook -c nu
+cd examples/guestbook
+berth up
+berth open
+berth down</code></pre>
+      </div>
+    </div>
+  <h3 id="read-back">Verify a signature</h3>
+    <p>Before shutdown, copy the key from <code>berth apps</code>. Replace KEY in the command below. Compare the returned message with your note.</p>
+    <pre><code>berth exec --node node-3 -- fdev network execute get KEY --timeout 8</code></pre>
+  </section>

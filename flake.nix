@@ -34,8 +34,22 @@
     in {
       packages.${system}.default = berth;
       checks.${system}.default = berth;
-      devShells.${system}.default = pkgs.mkShell {
-        packages = [ berth ] ++ runtime ++ (with pkgs; [ rustc cargo rustfmt clippy gnumake python3 ]);
+      # Keep browser dependencies out of the ordinary CLI and default shell.
+      devShells.${system} = {
+        guestbook = pkgs.mkShell {
+          packages = [ berth ] ++ runtime ++ (with pkgs; [
+            rustc cargo gnumake python3 nodejs xdg-utils nushell
+          ]);
+          BERTH_PLAYWRIGHT = "${pkgs.playwright-driver}";
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.selectBrowsers {
+            withWebkit = false;
+            withChromium = false;
+            withFfmpeg = false;
+          };
+        };
+        default = pkgs.mkShell {
+          packages = [ berth ] ++ runtime ++ (with pkgs; [ rustc cargo rustfmt clippy gnumake python3 ]);
+        };
       };
     };
 }

@@ -7,12 +7,14 @@ The first release focuses on local Linux networks. Future directions follow.
 Trusted exec, explicit local development relays, identity-aware peer
 observations, topology export and lifecycle hardening. See docs/product-status.md.
 
-## 2 · Application lifecycle
+## 2 · Application lifecycle (20261226.2.0)
 
-Define applications, ordered builds, dependency locks and local contract and
-web app publishing. Start with one isolated build, publish, read-back and
-readiness flow. Verify a web application's origin, CSP, WebSocket,
-authentication and delegate grants before adding browser launch. Add fixtures, file watching and automatic rebuilds later.
+Placeville exercises trusted builds, dependency ordering, verified private
+state contracts, local preview and foreground rebuilds. See
+examples/guestbook/README.md. Next, explore an upstream-supported
+application-only listener with native origin, grants and delegate tests.
+Keep the private API boundary. Dependency locks, migrations and a broader
+fixture library remain open.
 
 ## 3 · Observability
 
