@@ -78,9 +78,24 @@ impl From<Injection> for berth::fault::Fault {
 }
 #[derive(Subcommand)]
 enum Cmd {
+    /// Save a stopped network to a new private directory (contains keys)
+    Snapshot { directory: PathBuf },
+    /// Import a trusted snapshot into an empty lab, leaving it stopped
+    Restore { directory: PathBuf },
+    /// Check a snapshot or experiment bundle without starting nodes
+    Verify { directory: PathBuf },
+    /// Repeat a trusted bundled experiment on fresh peers
+    Replay {
+        directory: PathBuf,
+        #[arg(long, conflicts_with = "json")]
+        junit: bool,
+    },
     /// Run a declarative scenario in a disposable private network
     Test {
         scenario: PathBuf,
+        /// Preserve private stopped state, inputs and report even on assertion failure
+        #[arg(long, conflicts_with = "check")]
+        bundle: Option<PathBuf>,
         /// Validate all steps without starting any processes
         #[arg(long, conflicts_with = "junit")]
         check: bool,
@@ -264,12 +279,76 @@ fn print_status(s: Status, json: bool) -> Result<()> {
     }
     Ok(())
 }
+fn snapshot_info(action: &str, info: berth::snapshot::Info, json: bool) -> Result<()> {
+    if json {
+        println!("{}", serde_json::to_string(&info)?);
+    } else {
+        println!(
+            "{} · {} · {} nodes · {} files · {} bytes",
+            action, info.project, info.nodes, info.files, info.bytes
+        );
+        println!("BLAKE3 {}", info.digest);
+        if let Some(passed) = info.scenario_passed {
+            println!(
+                "Original scenario {}",
+                if passed { "passed" } else { "failed" }
+            );
+        }
+        if action == "restored" {
+            println!("Stopped. Run berth up --network-only to start.");
+        }
+    }
+    Ok(())
+}
+
+fn experiment(
+    plan: berth::testkit::Scenario,
+    lab: Manifest,
+    capture: Option<berth::snapshot::Capture>,
+    json: bool,
+    junit: bool,
+) -> Result<()> {
+    let cwd = env::current_dir()?;
+    let cancelled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    for signal in [nix::libc::SIGINT, nix::libc::SIGTERM] {
+        signal_hook::flag::register(signal, cancelled.clone())?;
+    }
+    let tmp = tempfile::Builder::new().prefix("berth-trial-").tempdir()?;
+    env::set_current_dir(tmp.path())?;
+    let report = plan.execute(&lab, &cancelled).and_then(|report| {
+        if let Some(c) = capture {
+            let _lock = state::acquire(&env::current_dir()?.join("berth.toml"))?;
+            c.finish(Some(&report)).context("capture experiment")?;
+        }
+        Ok(report)
+    });
+    env::set_current_dir(cwd)?;
+    tmp.close().context("remove scenario directory")?;
+    let report = report?;
+    if json {
+        println!("{}", serde_json::to_string(&report)?);
+    } else if junit {
+        println!("{}", report.junit());
+    } else {
+        println!("{} · {} nodes", report.scenario, report.configured_nodes);
+        for step in &report.steps {
+            println!(
+                "{:>2} {:<11} {:<7} {:>6}ms  {}",
+                step.index, step.action, step.status, step.duration_ms, step.detail
+            );
+        }
+    }
+    ensure!(report.passed, "scenario {} failed", report.scenario);
+    Ok(())
+}
+
 fn run(cli: Cli) -> Result<()> {
     let cwd = env::current_dir()?;
     let json = cli.json;
     match cli.command {
         Cmd::Test {
             scenario,
+            bundle,
             check,
             junit,
         } => {
@@ -286,31 +365,23 @@ fn run(cli: Cli) -> Result<()> {
                 );
                 return Ok(());
             }
-            let cancelled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-            for signal in [nix::libc::SIGINT, nix::libc::SIGTERM] {
-                signal_hook::flag::register(signal, cancelled.clone())?;
-            }
-            let tmp = tempfile::Builder::new().prefix("berth-trial-").tempdir()?;
-            env::set_current_dir(tmp.path())?;
-            let report = plan.execute(&lab, &cancelled);
-            env::set_current_dir(cwd)?;
-            tmp.close().context("remove scenario directory")?;
-            let report = report?;
-            if json {
-                println!("{}", serde_json::to_string(&report)?);
-            } else if junit {
-                println!("{}", report.junit());
+            let (capture, plan) = if let Some(dir) = bundle {
+                let (c, p) = berth::snapshot::Capture::prepare(&cwd.join(dir), &lab, &plan)?;
+                eprintln!(
+                    "Private bundle includes node keys and contract state. Keep it out of version control."
+                );
+                (Some(c), p)
             } else {
-                println!("{} · {} nodes", report.scenario, report.configured_nodes);
-                for step in &report.steps {
-                    println!(
-                        "{:>2} {:<11} {:<7} {:>6}ms  {}",
-                        step.index, step.action, step.status, step.duration_ms, step.detail
-                    );
-                }
-            }
-            ensure!(report.passed, "scenario {} failed", report.scenario);
-            return Ok(());
+                (None, plan)
+            };
+            return experiment(plan, lab, capture, json, junit);
+        }
+        Cmd::Replay { directory, junit } => {
+            let (plan, lab) = berth::snapshot::replay(&directory)?;
+            return experiment(plan, lab, None, json, junit);
+        }
+        Cmd::Verify { directory } => {
+            return snapshot_info("verified", berth::snapshot::verify(&directory)?, json);
         }
         Cmd::Top { once, ascii, theme } => {
             let path = config::discover(&cwd, cli.file.as_deref()).map_err(|_| {
@@ -410,6 +481,23 @@ fn run(cli: Cli) -> Result<()> {
     }
     let lock = state::acquire(&path)?;
     let status = match cli.command {
+        Cmd::Snapshot { directory } => {
+            let info = berth::snapshot::capture(
+                &cwd.join(directory),
+                &Manifest::load(&path)?.network_only(),
+            )?;
+            eprintln!(
+                "Private snapshot includes node keys and contract state. Keep it out of version control."
+            );
+            return snapshot_info("saved", info, json);
+        }
+        Cmd::Restore { directory } => {
+            let info = berth::snapshot::restore(
+                &cwd.join(directory),
+                &Manifest::load(&path)?.network_only(),
+            )?;
+            return snapshot_info("restored", info, json);
+        }
         Cmd::Up { timeout, .. } => {
             runtime::up(&Manifest::load(&path)?.network_only(), timeout, false, None)?
         }

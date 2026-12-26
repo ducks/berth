@@ -171,3 +171,11 @@ attempt boundaries. That journal is optional, separate from publication
 records and never used for a lifecycle decision. Output is forwarded to
 the original diagnostic stream while classifying a small set of compiler
 errors. No application arguments or output are persisted there.
+
+## Snapshots and reproduction
+
+src/snapshot.rs copies stopped volumes under the project lock and publishes
+a private directory with a content inventory. state.json records the paired
+runtime versions on launch. src/testkit stages scenario inputs and reuses
+the disposable supervisor for replay. See docs/snapshots.md and
+docs/decisions/0012-cold-snapshots.md.

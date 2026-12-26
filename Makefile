@@ -110,3 +110,7 @@ test-faults: release ## Require real peer UDP faults, crash, isolation and recov
 .PHONY: test-scenarios
 test-scenarios: release fixture ## Run real disposable scenarios, assertions and interruption tests
 	timeout -k 40s 600s python3 -E tests/integration/scenarios.py
+
+.PHONY: test-snapshots
+test-snapshots: release fixture ## Restore real contracts and replay passing and failing bundles
+	timeout -k 40s 600s python3 -E tests/integration/snapshots.py

@@ -134,3 +134,11 @@ public identifiers, timings and the path digest can still identify a lab.
 Review snapshots before sharing. Trusted host builds and a shared filesystem
 remain part of the threat model. A malicious same-user writer can forge
 local evidence. The dashboard provides no attestation.
+
+## Exported state
+
+Snapshots and experiment bundles hold unencrypted private keys, client
+files and contract data outside the lab. The checksum detects corruption
+only. Use trusted inputs and private storage. Restore duplicates identities.
+Replay runs trusted captured WASM on fresh isolated peers. Neither command
+imports host build approvals. See docs/snapshots.md.

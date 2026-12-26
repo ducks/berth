@@ -22,6 +22,7 @@ include = [
     "/CHANGELOG.md",
     "/LICENSE",
     "/docs/compatibility.md",
+    "/docs/snapshots.md",
     "/docs/configuration.md",
     "/docs/reviews/top.json",
     "/docs/getting-started.md",

@@ -686,11 +686,11 @@ fn start(
         );
         return Ok(current);
     }
-    freenet::versions()?;
+    let versions = freenet::versions()?;
     if restart {
         stop(8)?;
     }
-    state::save(m)?;
+    state::save(m, versions)?;
     state::private_dir(Path::new(state::NODES))?;
     let log = Path::new(".berth/supervisor.log");
     state::regular(log)?;

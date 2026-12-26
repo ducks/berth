@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Save and verify stopped labs, restore private state in empty projects and replay self-contained scenario bundles. See docs/snapshots.md.
 * Run isolated TOML scenarios with berth test. Verify peer recovery and contract state, and export JSON or JUnit reports. See docs/scenarios.md.
 * Inject scoped UDP partitions, delay and loss, inspect kernel counters, heal traffic and crash managed nodes. See docs/faults.md.
 

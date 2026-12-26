@@ -96,7 +96,7 @@ impl Report {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct Scenario {
     schema_version: u8,
@@ -108,7 +108,7 @@ pub struct Scenario {
 fn default_timeout() -> u64 {
     30
 }
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, Clone)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 enum Step {
     Partition {
@@ -178,6 +178,23 @@ impl Step {
 }
 
 impl Scenario {
+    // Execute the same captured inputs that will be replayed, even if the
+    // caller rebuilds or removes the original contract during the test.
+    pub(crate) fn stage(&self, dir: &Path) -> Result<Self> {
+        let mut copy = self.clone();
+        for (i, step) in copy.steps.iter_mut().enumerate() {
+            if let Step::Put { code, .. } = step {
+                let target = PathBuf::from(format!("fixture-{i}.wasm"));
+                // Cargo may hard-link build outputs. Copy the validated input
+                // bytes to a fresh inode and validate the staged module again.
+                fs::copy(code.as_path(), dir.join(&target))?;
+                *code = target;
+            }
+        }
+        fs::write(dir.join("scenario.toml"), toml::to_string(&copy)?)?;
+        Ok(Self::load(&dir.join("scenario.toml"), &dir.join("network.toml"))?.0)
+    }
+
     /// Validate the entire plan before creating any runtime resources.
     pub fn load(path: &Path, manifest: &Path) -> Result<(Self, Manifest)> {
         let mut lab = Manifest::load(manifest)?.network_only();
