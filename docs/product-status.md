@@ -1,13 +1,13 @@
 # Berth · Works on your computer.
 
 Berth runs private local networks of real Freenet peers from one declarative
-project file. This describes the unreleased development checkout. The
-published DateVer package predates developer access.
+project file. Developer access is available starting with freenet-berth
+20261226.1.0.
 
 On x86_64 Linux with unprivileged namespaces use nix build from the checkout
 and run result/bin/berth --help. Alternatively use nix develop. Both include
 Freenet 1.0.0, fdev 0.3.344, util-linux and iproute2. The CLI alone can
-be installed with cargo install --locked --path . on a compatible Rust host.
+be installed with cargo install freenet-berth --locked on a compatible Rust host.
 
     schema_version = 1
     [project]

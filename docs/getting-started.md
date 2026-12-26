@@ -80,5 +80,7 @@ a dedicated profile, choose a new path and run
     ./berth-profile/bin/berth --help
 
 The profile links to the wrapped binary. Prefer a profile path outside a
-source checkout for ongoing use. Published packages may predate the
-developer access commands. Use the checkout for this walkthrough.
+source checkout for ongoing use. For a direct install from GitHub use
+nix profile install github:ducks/berth. Developer access requires
+freenet-berth 20261226.1.0 or later. Restart older running projects
+with the new CLI before using exec or forward.

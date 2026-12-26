@@ -6,9 +6,9 @@ Berth is a declarative local development environment for Freenet applications.
 Put a network in `berth.toml`, run `berth up`, and query real Freenet peers
 without joining the public network.
 
-This development checkout includes Milestone 1.5 developer access.
-Use the checkout's Nix build for these unreleased commands. Application builds and deployment are future work. A separate
-integration test exercises a real Wasm contract across peers.
+Run trusted tools inside the network with `berth exec`, inspect the peer
+graph and forward local development services. Application builds and
+deployment are future work. See https://berth.getmoist.dev/docs/ for a walkthrough.
 
 ## Install
 
@@ -33,6 +33,14 @@ your PATH.
 Use the two x86_64-unknown-linux-musl archives and verify them against
 the release checksums. The host needs Linux 5.11 or newer with unprivileged
 user, network and PID namespaces and permission to mount proc.
+
+### Nix
+
+Install the CLI and the pinned Freenet runtime with flakes enabled.
+
+```sh
+nix profile install github:ducks/berth
+```
 
 ### Nix from a repository checkout
 

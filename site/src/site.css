@@ -17,7 +17,7 @@ button svg,.arrow,.external{fill:none;stroke:currentColor;stroke-width:2;display
 .external,.arrow{margin:0;display:inline-block;width:.81em;vertical-align:-.05em;stroke-width:3.3}
 .arrow{width:1.06em;stroke-width:2.7}
 header,nav,.actions,.actions a,.github,.brand,footer{display:flex;align-items:center}
-header{height:5.28cqw;min-height:70px;margin:0 1.69cqw;padding:0 0 .32cqw .39cqw;border-bottom:3px solid var(--line);font-size:clamp(1rem,1.5cqw,1.65rem);font-weight:650;letter-spacing:-.035em;gap:1.5cqw}
+header{flex-wrap:wrap;min-height:max(70px,5.28cqw);margin:0 1.69cqw;padding:0 0 .32cqw .39cqw;border-bottom:3px solid var(--line);font-size:clamp(1rem,1.5cqw,1.65rem);font-weight:650;letter-spacing:-.035em;gap:1.5cqw}
 nav{gap:2.55cqw}
 header a,.actions a,footer a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 header a:hover:not(.brand),.actions a:not(.primary):hover,footer a:hover:not(.brand){text-decoration:underline}
@@ -197,3 +197,28 @@ nav [aria-current=page]{text-decoration:underline;text-decoration-color:var(--di
 #access p+p{margin-top:1em}
 #roadmap section p,#access p{max-width:54ch}
 @media(max-width:44rem){.page-intro{margin-inline:clamp(16px,4.4cqw,20px)}.page-intro h1{font-size:11cqw}}
+
+header .brand{margin-right:0}
+header .version{margin-right:auto;font:600 clamp(.74rem,1.05cqw,1rem) Jet,monospace;letter-spacing:-.05em}
+@media(min-width:44.001rem) and (max-width:49rem){header{gap:1.5vw}header .brand{width:24cqw}}
+@media(max-width:44rem){
+  header .brand{width:min(41cqw,calc(100% - 12rem));margin-right:2.2cqw}
+  header .version{font-size:.7rem}
+}
+.methods>div{display:flex;flex-direction:column;align-self:stretch;min-width:0}
+.methods p{flex:1}
+.methods{margin-bottom:2.2em}
+.bar .playback,.record-meta button{width:auto;font:650 clamp(.875rem,1.15cqw,1.15rem) Inter,sans-serif;letter-spacing:0;text-transform:none;-webkit-text-stroke:0}
+.bar .playback{display:inline-flex;align-items:center;gap:.55em;margin:0;padding-inline:.55em}
+.playback::before{content:"";border-block:.37em solid transparent;border-left:.59em solid var(--hot)}
+.playback[data-state=playing]::before{border:solid var(--hot);border-width:0 .19em;width:.17em;height:.75em}
+.terminal:has(#recording:not([hidden])) [data-copy=up]{display:none}
+#recording pre{white-space:pre;overflow:auto;line-height:1.45;font-size:clamp(.9rem,1.5cqw,1.5rem);padding:1em 2cqw;min-height:calc(13lh + 2em)}
+#recording pre:focus-visible{outline:2px solid var(--hot);outline-offset:-3px}
+.record-meta{display:flex;align-items:center;justify-content:space-between;gap:1em;border-top:1px solid var(--rule);padding:0 max(14px,2cqw);font:550 clamp(.8rem,1.1cqw,1.12rem)/1.45 Jet,monospace}
+.record-meta button{text-decoration:underline}
+@media(max-width:44rem){
+  .bar .playback{font-size:.82rem}
+  .terminal .bar:has([role=status]:not(:empty)) .playback{display:none}
+  #recording pre{padding-inline:12px;font-size:clamp(.75rem,2.85cqw,.9rem)}
+}

@@ -2,7 +2,7 @@
 
 The first release focuses on local Linux networks. Future directions follow.
 
-## 1.5 · Developer access (unreleased)
+## 1.5 · Developer access (20261226.1.0)
 
 Trusted exec, explicit local development relays, identity-aware peer
 observations, topology export and lifecycle hardening. See docs/product-status.md.

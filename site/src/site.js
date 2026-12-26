@@ -105,3 +105,61 @@ nodes.forEach((node,i)=>{
   node.addEventListener('click',()=>highlight(i))
 })
 if (nodes.length) highlight(0)
+
+// Replay timestamped PTY output only. No shell or network access in the browser.
+const play = document.querySelector('.playback')
+if (play) {
+  const events = JSON.parse(document.querySelector('#session').textContent)
+  const recording = document.querySelector('#recording')
+  const output = recording.querySelector('code')
+  const example = document.querySelector('.readout')
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let elapsed = 0, started = 0, next = 0, timer
+  function state(name, label) {
+    play.dataset.state = name
+    play.textContent = label
+  }
+  function draw() {
+    elapsed = performance.now() - started
+    while (next < events.length && events[next][0] <= elapsed) {
+      output.append(events[next++][1])
+    }
+    if (next === events.length) {
+      state('ended', 'Replay')
+      return
+    }
+    timer = setTimeout(draw, events[next][0] - elapsed)
+  }
+  function closeRecording() {
+    clearTimeout(timer)
+    recording.hidden = true
+    example.hidden = false
+    state('idle', reduced.matches ? 'View startup' : 'Play startup')
+  }
+  play.addEventListener('click', () => {
+    if (play.dataset.state === 'playing') {
+      clearTimeout(timer)
+      elapsed = performance.now() - started
+      state('paused', 'Resume')
+      return
+    }
+    if (play.dataset.state === 'paused') {
+      started = performance.now() - elapsed
+    } else {
+      example.hidden = true
+      recording.hidden = false
+      output.textContent = ''
+      next = 0
+      started = performance.now() - (reduced.matches ? events.at(-1)[0] : 0)
+    }
+    state('playing', 'Pause')
+    draw()
+  })
+  document.querySelector('#close-recording').addEventListener('click', () => {
+    closeRecording()
+    play.focus()
+  })
+  reduced.addEventListener('change', closeRecording)
+  play.hidden = false
+  closeRecording()
+}

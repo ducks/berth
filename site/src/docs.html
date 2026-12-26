@@ -7,18 +7,8 @@
   <section id="get-started">
     <h2><span>01</span>Get started</h2>
     <p>Use x86_64 Linux 5.11+ with unprivileged user, network and PID namespaces and permission to mount proc. Choose an installation method, then run the checks in a new directory.</p>
+    {{install}}
     <div class="split install">
-      <div>
-        <h3 id="nix">Nix flakes</h3><p>Build the CLI with its pinned Freenet runtime.</p>
-        <div class="panel"><div class="bar">Install <span role="status"></span><button hidden data-copy="nix-install" aria-label="Copy Nix installation">{{copy}}</button></div>
-        <pre><code id="nix-install">git clone {{repo}}
-cd berth
-nix build
-export PATH="$PWD/result/bin:$PATH"</code></pre></div>
-        <h3 id="cargo">Cargo</h3>
-        <p>With Rust 1.90+, install <a href="https://crates.io/crates/freenet-berth">freenet-berth</a>. Add util-linux, iproute2 and the <a href="https://github.com/freenet/freenet-core/releases/tag/v1.0.0">Freenet 1.0.0 and fdev 0.3.344 binaries</a> to your PATH separately.</p>
-        <div class="panel"><div class="bar">Install <span role="status"></span><button hidden data-copy="cargo-install" aria-label="Copy Cargo installation">{{copy}}</button></div><pre><code id="cargo-install">cargo install freenet-berth --locked</code></pre></div>
-      </div>
       <div>
         <h3 id="first-run">First run</h3><p>Start five nodes, inspect them and shut down.</p>
         <div class="panel"><div class="bar">Terminal <span role="status"></span><button hidden data-copy="start" aria-label="Copy first run">{{copy}}</button></div>
@@ -31,6 +21,9 @@ berth up
 berth ps
 berth logs --tail 10
 berth down</code></pre></div>
+      </div>
+      <div>
+        <h3>Check the network</h3>
         <p>Look for <code>running</code> and a peer count for each node. API ports live inside the namespace. If a node fails, check <code>berth doctor</code> and the <a href="{{repo}}/blob/main/docs/troubleshooting.md">troubleshooting guide</a>.</p>
       </div>
     </div>
@@ -59,8 +52,8 @@ berth down</code></pre></div>
     <h2><span>04</span>Developer access</h2>
     <div class="split">
       <div>
-        <h3>Development checkout only</h3>
-        <p>These commands are part of Milestone 1.5. The published crate predates them. Check <code>berth --help</code> for <code>exec</code> before using this example.</p>
+        <h3>Run a command on a peer</h3>
+        <p>Developer access requires Berth 20261226.1.0 or later. After upgrading, run <code>berth restart</code> to replace an older supervisor.</p>
         <p>API ports belong to the private network. Use <code>exec</code> to query a node from inside it. Only run trusted programs because the host filesystem stays shared.</p>
       </div>
       <div class="panel"><div class="bar">Terminal <span role="status"></span><button hidden data-copy="query" aria-label="Copy developer commands">{{copy}}</button></div>
