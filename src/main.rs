@@ -1,3 +1,4 @@
+mod onboarding;
 use anyhow::{Context, Result, ensure};
 use berth::{
     apps,
@@ -78,6 +79,24 @@ impl From<Injection> for berth::fault::Fault {
 }
 #[derive(Subcommand)]
 enum Cmd {
+    /// List built-in project starters and their default network sizes
+    Templates,
+    /// Create a new project offline. Omit DIRECTORY for guided terminal setup.
+    New {
+        directory: Option<PathBuf>,
+        /// Built-in starter (see berth templates)
+        #[arg(long,value_parser=onboarding::choices())]
+        template: Option<String>,
+        /// Override the project name derived from DIRECTORY
+        #[arg(long)]
+        name: Option<String>,
+        /// Override the template's network size
+        #[arg(long)]
+        nodes: Option<u8>,
+        /// Show the file list without writing anything
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Save a stopped network to a new private directory (contains keys)
     Snapshot { directory: PathBuf },
     /// Import a trusted snapshot into an empty lab, leaving it stopped
@@ -133,7 +152,11 @@ enum Cmd {
     /// Print resolved configuration and defaults
     Config,
     /// Verify binaries, namespaces and project access
-    Doctor,
+    Doctor {
+        /// Also check tools for a built-in starter
+        #[arg(long,value_parser=onboarding::choices())]
+        template: Option<String>,
+    },
     /// Generate JSON Schema for berth.toml
     Schema,
     /// Write shell completions to stdout
@@ -346,6 +369,20 @@ fn run(cli: Cli) -> Result<()> {
     let cwd = env::current_dir()?;
     let json = cli.json;
     match cli.command {
+        Cmd::Templates => return onboarding::list(json),
+        Cmd::New {
+            directory,
+            template,
+            name,
+            nodes,
+            dry_run,
+        } => {
+            ensure!(
+                cli.file.is_none(),
+                "new creates DIRECTORY/berth.toml. Omit --file"
+            );
+            return onboarding::new(directory, template, name, nodes, dry_run, json);
+        }
         Cmd::Test {
             scenario,
             bundle,
@@ -435,8 +472,8 @@ fn run(cli: Cli) -> Result<()> {
         _ => {}
     }
     let found = config::discover(&cwd, cli.file.as_deref());
-    if matches!(cli.command, Cmd::Doctor) {
-        return doctor(found, cli.file.is_some(), json);
+    if let Cmd::Doctor { template } = cli.command {
+        return doctor(found, cli.file.is_some(), json, template.as_deref());
     }
     let path = found?;
     if cli.verbose {
@@ -785,8 +822,18 @@ fn report(
     Ok(())
 }
 
-fn doctor(found: Result<PathBuf>, explicit: bool, json: bool) -> Result<()> {
+fn doctor(
+    found: Result<PathBuf>,
+    explicit: bool,
+    json: bool,
+    template: Option<&str>,
+) -> Result<()> {
     let mut checks = vec![];
+    if let Some(id) = template {
+        for &tool in berth::templates::lookup(id)?.extra_tools {
+            checks.push((tool, berth::templates::prerequisite(tool)));
+        }
+    }
     if explicit
         || found.is_ok()
         || found

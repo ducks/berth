@@ -13,6 +13,8 @@ keywords = ["freenet", "cli", "development", "p2p"]
 categories = ["command-line-utilities", "development-tools"]
 include = [
     "/src/**/*.rs",
+    "/templates/**", "/examples/guestbook/berth.toml", "/examples/guestbook/build.py",
+    "/examples/guestbook/preview.py", "/examples/guestbook/web/*", "/examples/guestbook/*.bin",
     "/src/apps/browser.cjs",
     "/tests/cli.rs",
     "/tests/scenarios.rs", "/docs/scenarios.md", "/docs/faults.md", "/examples/distributed/*.toml",
@@ -23,6 +25,7 @@ include = [
     "/LICENSE",
     "/docs/compatibility.md",
     "/docs/snapshots.md",
+    "/docs/templates.md",
     "/docs/configuration.md",
     "/docs/reviews/top.json",
     "/docs/getting-started.md",

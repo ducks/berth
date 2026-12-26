@@ -198,28 +198,29 @@ pub fn discover(dir: &Path, file: Option<&Path>) -> Result<PathBuf> {
     }
     bail!("no berth.toml found here or in a parent directory. Run 'berth init'")
 }
+pub fn default_name(dir: &Path) -> String {
+    let raw = dir
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_ascii_lowercase();
+    let label: String = raw
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect();
+    let label = label.trim_matches('-');
+    if label.is_empty() {
+        "project".into()
+    } else {
+        label.chars().take(63).collect()
+    }
+}
 pub fn init(path: &Path, name: Option<String>, nodes: u8) -> Result<Manifest> {
     let dir = path
         .parent()
         .context("invalid manifest path")?
         .canonicalize()?;
-    let name = name.unwrap_or_else(|| {
-        let raw = dir
-            .file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .to_ascii_lowercase();
-        let label: String = raw
-            .chars()
-            .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-            .collect();
-        let label = label.trim_matches('-');
-        if label.is_empty() {
-            "project".into()
-        } else {
-            label.chars().take(63).collect()
-        }
-    });
+    let name = name.unwrap_or_else(|| default_name(&dir));
     let m = Manifest {
         schema_version: 1,
         project: Project { name },

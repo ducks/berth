@@ -51,9 +51,10 @@ invariants, CI reports and a reusable Rust testkit. See docs/scenarios.md.
 Stopped lab snapshots, verified restore, portable state, scenario bundles
 and fresh experiment replay. See docs/snapshots.md.
 
-## 5 · Developer onboarding and templates
+## 5 · Developer onboarding and templates (checkout)
 
-Guided setup, application templates and reusable fixtures.
+Guided setup, built-in project templates and reusable contract and failure
+fixtures. See docs/templates.md.
 
 ## 6 · Performance benchmarking and compatibility
 

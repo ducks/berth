@@ -9,6 +9,21 @@ without joining the public network.
 Run trusted tools inside the network with `berth exec`, inspect the peer
 graph and forward local development services. See https://berth.getmoist.dev/docs/ for the released workflow.
 
+## Start a project · Milestone 5 checkout
+
+Use `berth new` for guided setup or specify a new directory directly.
+From the repository root run
+
+    nix develop
+    berth templates
+    berth new visitors --template guestbook
+    cd visitors
+    berth doctor --template guestbook
+
+Review the generated README and host build before running `berth up`,
+then use `berth open --print-url` and finish with `berth down`.
+See docs/templates.md for network, recovery, counter and guestbook starters.
+
 ## Preserve a lab · 20261226.4.0
 
 Stop the network and run `berth snapshot ../checkpoint`. Use
@@ -172,6 +187,7 @@ isolation = "local"
 | Applications | trust, build, deploy, apps, open, watch |
 | Prepare | init, validate, config, schema, doctor |
 | Run | up, start (alias), restart, restart --node node-2 |
+| Start a project | templates, new DIRECTORY --template NAME, doctor --template NAME |
 | Inspect | ps, inspect, peers, top, top --once --json, topology --format dot, logs -f |
 | Exercise recovery | fault partition, fault delay, fault loss, fault crash, heal (docs/faults.md) |
 | Test a disposable lab | test SCENARIO [--check] [--json or --junit] |

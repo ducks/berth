@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* Create network, recovery, counter and guestbook projects offline with berth new. List starters with berth templates and check prerequisites with berth doctor --template NAME.
+
 ## 20261226.4.0 · 2026-12-26 UTC · Milestones 3.5, 4 and 4.5
 
 * Save and verify stopped labs, restore private state in empty projects and replay self-contained scenario bundles. See docs/snapshots.md.

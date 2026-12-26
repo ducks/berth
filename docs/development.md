@@ -169,3 +169,16 @@ after repair. make test-river checks that the snapshot excludes both
 test participants and the generated message. These require the reviewed
 sources and application toolchains described above. Tests clean up their
 own labs. Keep the original checkout separate from test work directories.
+
+## Project templates
+
+src/templates.rs owns the catalog and file plans. src/onboarding.rs
+handles terminal, JSON and preview output. Keep approval and execution
+out of generation. Reuse the locked examples. The relative links under
+templates/ allow Cargo to package files from nested Rust workspaces as
+ordinary source assets. Check cargo package --list and build the package
+after changing them. Never include build outputs, local keys or node data.
+
+Run make test-templates for the guided terminal and all four real examples.
+Make test-guestbook also tests the generated guestbook alongside the
+repository example using actual browsers. See docs/templates.md.

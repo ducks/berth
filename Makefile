@@ -114,3 +114,7 @@ test-scenarios: release fixture ## Run real disposable scenarios, assertions and
 .PHONY: test-snapshots
 test-snapshots: release fixture ## Restore real contracts and replay passing and failing bundles
 	timeout -k 40s 600s python3 -E tests/integration/snapshots.py
+
+.PHONY: test-templates
+test-templates: release ## Exercise guided setup, real template labs, contract reads and preview
+	timeout -k 40s 900s python3 -E tests/integration/templates.py
