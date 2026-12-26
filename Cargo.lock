@@ -227,6 +227,7 @@ dependencies = [
  "curve25519-dalek",
  "hex",
  "nix",
+ "rustix",
  "schemars",
  "serde",
  "serde_json",

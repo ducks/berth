@@ -35,7 +35,7 @@
       packages.${system}.default = berth;
       checks.${system}.default = berth;
       devShells.${system}.default = pkgs.mkShell {
-        packages = runtime ++ (with pkgs; [ rustc cargo rustfmt clippy gnumake python3 ]);
+        packages = [ berth ] ++ runtime ++ (with pkgs; [ rustc cargo rustfmt clippy gnumake python3 ]);
       };
     };
 }

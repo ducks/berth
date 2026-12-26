@@ -50,3 +50,35 @@ https://github.com/freenet/freenet-core/releases/tag/v1.0.0 .
 Verify their hashes against the release checksums before extracting into a dedicated
 bin directory on PATH. Install util-linux and iproute2. Never run Berth
 with sudo to work around namespace restrictions.
+
+## Your first five minutes with Berth
+
+From this development checkout run nix develop. In a new directory run
+
+    berth init --name guestbook
+    berth up
+    berth exec -- fdev query
+    berth peers
+    berth down
+
+**The reported API ports live inside the project network.** Use
+berth exec --node node-2 -- fdev network diagnostics to query a specific
+node. For a shell run berth exec -- sh and exit to return. See
+docs/isolation.md before exposing a development service. Run make demo
+from the checkout for the contract and relay demonstration.
+
+In Nushell from the checkout, with flakes enabled, use
+
+    nix build
+    $env.PATH = ($env.PATH | prepend ($env.PWD | path join result bin))
+    berth --help
+
+For one command use nix run . -- --help. To install from this checkout into
+a dedicated profile, choose a new path and run
+
+    nix profile install --profile "$PWD/berth-profile" .
+    ./berth-profile/bin/berth --help
+
+The profile links to the wrapped binary. Prefer a profile path outside a
+source checkout for ongoing use. Published packages may predate the
+developer access commands. Use the checkout for this walkthrough.

@@ -24,3 +24,38 @@ The release binary's --version took a median 0.835 ms over 50 Python
 subprocess launches with stdout discarded. Two fresh five-node release
 runs timed by Bash took 1.405 s and 1.242 s for up. Each included a
 separate subsequent restart, stop, start, down and down --volumes.
+
+## Milestone 1.5
+
+Same host and tool versions. Before changes the concurrent debug suite
+took 469 and 1388 ms for three and five peers. Two five-peer ps probes
+took 171 and 119 ms. Down took 2224 and 2300 ms. After adding access the
+release suite measured 122966016 and 207708160 bytes of total peer RSS,
+1% and 0% of one CPU over two seconds and 237568 and 450560 allocated
+file bytes. Baseline RSS was 123371520 and 207355904 bytes. Zero ticks
+does not imply zero CPU cost. No additional supervisor was introduced.
+
+Separate release sampling, Python monotonic elapsed milliseconds, on a
+shared host during development. Three fresh pairs started in sequence
+with the smaller lab still running during five-peer startup. The smaller
+lab was removed first and the other rechecked each time. Each pair used
+four runs of each foreground CLI command. The HTTP test alternated
+one-request connections to the same Python handler directly on the host
+and via the private project service.
+
+| Operation | Samples | Median ms | Range ms |
+|---|---:|---:|---:|
+| up, 3 peers | 3 | 452.2 | 441.2–502.6 |
+| up, 5 peers | 3 | 1417.2 | 1405.1–1442.5 |
+| inspect | 12 | 65.1 | 59.4–83.8 |
+| peers | 12 | 62.6 | 59.0–83.9 |
+| exec -- true | 12 | 2.75 | 2.43–11.04 |
+| Direct loopback HTTP | 30 | 0.429 | 0.337–1.960 |
+| Forwarded HTTP | 30 | 0.537 | 0.463–0.800 |
+| down --volumes, 3 peers | 3 | 2047.6 | 2011.7–2052.0 |
+| down, 5 peers | 3 | 2053.9 | 2046.4–2056.5 |
+
+These are smoke measurements. The setups differ and do not establish
+a causal speedup. Watch command latency outliers and upstream diagnostics
+cost at larger node counts. The subsequent SIGCHLD retry fix affects
+interrupted waits. Normal request handling uses the same poll path.

@@ -119,3 +119,70 @@ fn reject_foreign_state_and_symlinks() {
     call(d, &["--file", "alt.toml", "init"], true);
     assert!(call(d, &["--file", "alt.toml", "down"], false).contains("another manifest"));
 }
+
+#[test]
+fn access_fails_closed_and_idle_json_is_stable() {
+    let temp = tempdir().unwrap();
+    let d = temp.path();
+    call(d, &["init", "--name", "sample"], true);
+    for args in [
+        &["exec", "--", "touch", "oops"][..],
+        &["exec", "--node", "node-7", "--", "touch", "oops"],
+        &["forward", "--port", "8080"],
+        &["forward", "--list", "--port", "8000"],
+        &["inspect", "--node", "node-6"],
+    ] {
+        call(d, args, false);
+    }
+    assert!(!d.join("oops").exists());
+    let graph = serde_json::json!({"adjacency":{},"asymmetric":[],"components":[],"connected":false,"edges":[],"missing":[],"unexpected":[]});
+    let expected = serde_json::json!({"schema_version":1,"status":"absent","project":"sample","nodes":[],"selected_node":null,"network":graph});
+    for cmd in ["peers", "topology"] {
+        let value: serde_json::Value =
+            serde_json::from_str(&call(d, &[cmd, "--json"], true)).unwrap();
+        assert_eq!(value, expected);
+    }
+    let nu = call(d, &["completions", "nushell"], true);
+    for cmd in ["exec", "forward", "inspect", "peers", "topology"] {
+        assert!(nu.contains(cmd));
+    }
+    let result = Command::new(env!("CARGO_BIN_EXE_berth"))
+        .current_dir(d)
+        .env_clear()
+        .env("PATH", "/missing")
+        .args(["doctor", "--json"])
+        .output()
+        .unwrap();
+    assert!(!result.status.success());
+    let doctor: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(doctor["ready"], false);
+    assert_eq!(doctor["checks"].as_array().unwrap().len(), 5);
+}
+
+#[test]
+fn refuse_unexpected_volume_and_changed_policy() {
+    use std::os::unix::fs::DirBuilderExt;
+    let temp = tempdir().unwrap();
+    let d = temp.path();
+    call(d, &["init", "--name", "project"], true);
+    call(d, &["ps"], true);
+    let nodes = d.join(".berth/nodes");
+    fs::DirBuilder::new().mode(0o700).create(&nodes).unwrap();
+    let foreign = nodes.join("keep");
+    fs::write(&foreign, "safe").unwrap();
+    let mut m: serde_json::Value =
+        serde_json::from_str(&call(d, &["config", "--json"], true)).unwrap();
+    m["network"]["persistent"] = false.into();
+    fs::write(
+        d.join(".berth/state.json"),
+        serde_json::json!({"version":1,"manifest":m}).to_string(),
+    )
+    .unwrap();
+    assert!(call(d, &["down"], false).contains("automatic removal"));
+    assert!(call(d, &["down", "--volumes"], false).contains("unexpected resource"));
+    assert_eq!(fs::read(&foreign).unwrap(), b"safe");
+    fs::remove_file(foreign).unwrap();
+    symlink(d.join("berth.toml"), nodes.join("node-1")).unwrap();
+    call(d, &["down", "--volumes"], false);
+    assert!(d.join("berth.toml").exists());
+}

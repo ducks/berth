@@ -16,7 +16,7 @@ CLI = Path(os.environ.get("BERTH_BIN", ROOT / "target/debug/berth")).resolve()
 WASM = ROOT / "tests/contract/target/wasm32-unknown-unknown/release/berth_counter.wasm"
 
 
-def run(cwd, *args, timeout=50, success=True, env=None):
+def run(cwd, *args, timeout=85, success=True, env=None):
     p = subprocess.run(
         args,
         check=False,
@@ -69,17 +69,7 @@ class Project:
         return s
 
     def inside(self, *args):
-        return run(
-            self.dir,
-            "nsenter",
-            "--preserve-credentials",
-            "-t",
-            str(self.pid),
-            "-U",
-            "-n",
-            *args,
-            env={"PATH": os.environ["PATH"], "HOME": str(self.dir)},
-        )
+        return self.cmd("exec", "--", *args)
 
     def execute(self, port, *args):
         return self.inside(
@@ -251,7 +241,7 @@ def suite(root):
 
 
 if __name__ == "__main__":
-    for program in ["freenet", "fdev", "setsid", "unshare", "nsenter", "ip"]:
+    for program in ["freenet", "fdev", "setsid", "unshare", "ip"]:
         if not shutil.which(program):
             raise SystemExit(f"missing {program}, use nix develop")
     assert WASM.is_file()

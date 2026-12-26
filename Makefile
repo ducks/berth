@@ -27,8 +27,17 @@ test-unit: ## Test library
 	$(CARGO) test --lib --locked
 test-integration: ## Exercise compiled CLI without Freenet
 	$(CARGO) test --test cli --locked
-test-freenet: build ## Require Linux namespaces, paired binaries, Python and Wasm
+.PHONY: fixture test-runtime demo completions
+fixture: build ## Compile the real contract fixture
 	$(CARGO) build --locked --release --manifest-path tests/contract/Cargo.toml --target wasm32-unknown-unknown
+test-runtime: fixture ## Exercise real namespace entry, forwarding and contract propagation
+	python3 -E tests/integration/developer.py
+demo: fixture ## Demonstrate a disposable five-node developer workflow
+	python3 -E tests/integration/developer.py --demo
+completions: build ## Generate Bash, Zsh, Fish and Nushell completions in target
+	mkdir -p target/completions
+	for shell in bash zsh fish nushell; do target/debug/berth completions $$shell > target/completions/berth.$$shell || exit 1; done
+test-freenet: test-runtime ## Require Linux namespaces, paired binaries, Python and Wasm
 	python3 -E tests/integration/real.py
 	python3 -E tests/integration/failure.py
 docs: ## Generate Rust documentation

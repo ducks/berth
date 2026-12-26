@@ -77,7 +77,30 @@ pub fn acquire(manifest: &Path) -> Result<File> {
 }
 pub fn active() -> Result<bool> {
     match lock_file("lease")?.try_lock() {
-        Ok(()) => Ok(false),
+        Ok(()) => {
+            // A second lock covers accidental loss of both lease and control.
+            let marker = File::open(".berth/owner")?;
+            match marker.try_lock() {
+                Ok(()) => {}
+                Err(std::fs::TryLockError::WouldBlock) => return Ok(true),
+                Err(e) => return Err(e.into()),
+            }
+            // Never replace a live endpoint if the lease file was unlinked.
+            match std::os::unix::net::UnixStream::connect(SOCKET) {
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        std::io::ErrorKind::NotFound | std::io::ErrorKind::ConnectionRefused
+                    ) =>
+                {
+                    Ok(false)
+                }
+                Err(e) => Err(e.into()),
+                Ok(_) => anyhow::bail!(
+                    "live supervisor without matching lease. Preserve .berth and restore the original lease"
+                ),
+            }
+        }
         Err(std::fs::TryLockError::WouldBlock) => Ok(true),
         Err(e) => Err(e.into()),
     }
@@ -121,17 +144,44 @@ pub fn check_tree(dir: &Path) -> Result<()> {
 }
 pub fn clear_socket() -> Result<()> {
     use std::os::unix::fs::FileTypeExt;
-    if let Ok(m) = fs::symlink_metadata(SOCKET) {
+    if Path::new(SOCKET).try_exists()? || Path::new(SOCKET).is_symlink() {
+        let m = fs::symlink_metadata(SOCKET)?;
         ensure!(m.file_type().is_socket(), "invalid control socket");
         fs::remove_file(SOCKET)?;
     }
     Ok(())
 }
-pub fn remove() -> Result<()> {
+pub fn remove(manifest: &Manifest) -> Result<()> {
     ensure!(!active()?, "cannot remove live nodes");
     let dir = Path::new(NODES);
-    if dir.try_exists()? {
-        private_dir(dir)?;
+    if dir.try_exists()? || dir.is_symlink() {
+        check_tree(dir)?;
+        for item in fs::read_dir(dir)? {
+            let node = item?.path();
+            ensure!(
+                node.is_dir()
+                    && (1..=manifest.network.nodes).any(|i| crate::freenet::home(i) == node),
+                "unexpected resource {}, refusing cleanup",
+                node.display()
+            );
+            for child in fs::read_dir(&node)? {
+                let child = child?;
+                let kind = child.file_type()?;
+                ensure!(
+                    matches!(
+                        (child.file_name().to_str(), kind.is_dir()),
+                        (
+                            Some(
+                                "config" | "log" | "data" | "tmp" | "client" | ".cache" | ".local"
+                            ),
+                            true
+                        ) | (Some("startup.log"), false)
+                    ),
+                    "unexpected resource {}, refusing cleanup",
+                    child.path().display()
+                );
+            }
+        }
         fs::remove_dir_all(dir)?;
     }
     fs::remove_file(STATE)?;

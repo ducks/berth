@@ -15,8 +15,8 @@ with two connections per node after three seconds in that sample.
     nix develop -c make test-freenet
 
 tests/integration/real.py runs the retained experiment. It creates fresh
-projects, invokes the actual CLI and enters the network and user namespaces
-with nsenter --preserve-credentials -t PID -U -n. Omitting
+projects and runs fdev through berth exec. The original Milestone 0
+experiment used nsenter --preserve-credentials -t PID -U -n. Omitting
 --preserve-credentials failed with setgroups denied on the test host.
 The following are the essential commands inside the three-node namespace.
 WASM denotes the absolute path of tests/contract/target/wasm32-unknown-unknown/release/berth_counter.wasm.
