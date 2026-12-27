@@ -58,8 +58,10 @@ fixtures. See docs/templates.md.
 
 ## 6 · Performance benchmarking and compatibility
 
-Repeatable workload measurements, resource budgets, runtime compatibility
-matrices, additional backends and NixOS integration tests.
+Disposable scenario benchmarks, resource ceilings, baseline comparisons,
+runtime pair matrices and a NixOS guest test. See docs/benchmarks.md.
+Additional production backends remain deferred until a concrete workload
+needs one and it can preserve isolation and cleanup guarantees.
 
 ## Longer term
 

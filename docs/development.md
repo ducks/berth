@@ -182,3 +182,11 @@ after changing them. Never include build outputs, local keys or node data.
 Run make test-templates for the guided terminal and all four real examples.
 Make test-guestbook also tests the generated guestbook alongside the
 repository example using actual browsers. See docs/templates.md.
+
+## Benchmark checks
+
+Use make bench in a project or make compat for a real runtime sweep.
+Run make test-benchmarks with the same prerequisites as test-freenet.
+It keeps a control network running while testing disposable workloads,
+failure reports and mixed runtime selections. Use make test-nixos on a
+KVM-capable Nix builder. See benchmarks.md and compatibility.md.

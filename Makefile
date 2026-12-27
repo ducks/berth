@@ -118,3 +118,13 @@ test-snapshots: release fixture ## Restore real contracts and replay passing and
 .PHONY: test-templates
 test-templates: release ## Exercise guided setup, real template labs, contract reads and preview
 	timeout -k 40s 900s python3 -E tests/integration/templates.py
+
+.PHONY: bench compat test-benchmarks test-nixos
+bench: release ## Measure three five-peer disposable trials with example limits
+	target/release/berth --file examples/distributed/berth.toml bench --budget examples/distributed/budget.toml
+compat: release ## Check installed Freenet and fdev together on three and five peers
+	target/release/berth compat
+test-benchmarks: release fixture ## Require real benchmark and compatibility checks
+	timeout -k 40s 900s python3 -E tests/integration/benchmarks.py
+test-nixos: ## Exercise the packaged CLI as a regular user in a NixOS VM (KVM)
+	$(NIX) build --no-link -L .#nixos-test

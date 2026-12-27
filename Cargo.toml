@@ -24,6 +24,7 @@ include = [
     "/CHANGELOG.md",
     "/LICENSE",
     "/docs/compatibility.md",
+    "/docs/benchmarks.md",
     "/docs/snapshots.md",
     "/docs/templates.md",
     "/docs/configuration.md",
@@ -57,7 +58,7 @@ clap_complete = "4"
 clap_complete_nushell = "4"
 curve25519-dalek = "4"
 hex = "0.4"
-nix = {version="0.31",features=["process","signal","socket","uio","poll","fs","user","sched"]}
+nix = {version="0.31",features=["process","signal","socket","uio","poll","fs","user","sched","resource"]}
 rustix = {version="1", features=["process"]}
 schemars = "1"
 serde = {version="1",features=["derive"]}

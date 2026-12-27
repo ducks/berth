@@ -190,3 +190,12 @@ the complete tree. A destination appearing after planning wins the race.
 Generated applications use ordinary build approvals and require review
 again after changes to scripts, contract manifests or lockfiles. Creation
 never allocates lab state. See docs/templates.md.
+
+## Measurement
+
+Following ADR 0013, src/bench.rs stages one workload with testkit and runs independent
+disposable trials sequentially. A readiness callback samples authenticated
+node processes. The ordinary scenario path skips this sample. The CLI
+launches its own benchmark subcommand in a separate process per matrix
+cell so selecting tools never mutates the parent's PATH. No extra
+supervisor persists between trials. See benchmarks.md for metric scope.
