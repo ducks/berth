@@ -1,0 +1,182 @@
+{
+    "schema_version": 1,
+    "berth": "20261226.4.0",
+    "platform": "x86_64-linux",
+    "kernel": "6.6.162-2-MANJARO",
+    "parallelism": 8,
+    "nodes": 3,
+    "scenario": "publisher-disappearance",
+    "workload": "c325a7a8398f1b81d53820c6bf53e6654db5eae6e9ad7508b2cc791187b1a6a0",
+    "versions": [
+        "freenet 1.0.0 (tested)",
+        "fdev 0.3.344 (tested)"
+    ],
+    "runs": 3,
+    "warmup": 0,
+    "samples": [
+        {
+            "warmup": false,
+            "values": {
+                "child_cpu_ms": 2640,
+                "ready_rss_bytes": 120070144,
+                "shutdown_ms": 2048,
+                "startup_ms": 533,
+                "step_1_put_ms": 598,
+                "step_2_converge_ms": 129,
+                "step_3_update_ms": 83,
+                "step_4_converge_ms": 153,
+                "step_5_crash_ms": 83,
+                "step_6_converge_ms": 157,
+                "step_7_restart_ms": 255,
+                "step_8_connected_ms": 63,
+                "storage_bytes": 1302528,
+                "total_ms": 4108
+            },
+            "failure": null
+        },
+        {
+            "warmup": false,
+            "values": {
+                "child_cpu_ms": 2652,
+                "ready_rss_bytes": 120049664,
+                "shutdown_ms": 2048,
+                "startup_ms": 528,
+                "step_1_put_ms": 545,
+                "step_2_converge_ms": 481,
+                "step_3_update_ms": 73,
+                "step_4_converge_ms": 142,
+                "step_5_crash_ms": 82,
+                "step_6_converge_ms": 142,
+                "step_7_restart_ms": 268,
+                "step_8_connected_ms": 70,
+                "storage_bytes": 1327104,
+                "total_ms": 4386
+            },
+            "failure": null
+        },
+        {
+            "warmup": false,
+            "values": {
+                "child_cpu_ms": 3090,
+                "ready_rss_bytes": 119828480,
+                "shutdown_ms": 2049,
+                "startup_ms": 535,
+                "step_1_put_ms": 654,
+                "step_2_converge_ms": 140,
+                "step_3_update_ms": 83,
+                "step_4_converge_ms": 161,
+                "step_5_crash_ms": 73,
+                "step_6_converge_ms": 146,
+                "step_7_restart_ms": 270,
+                "step_8_connected_ms": 75,
+                "storage_bytes": 1310720,
+                "total_ms": 4192
+            },
+            "failure": null
+        }
+    ],
+    "metrics": {
+        "child_cpu_ms": {
+            "samples": 3,
+            "min": 2640,
+            "median": 2652.0,
+            "p95": 3090,
+            "max": 3090
+        },
+        "ready_rss_bytes": {
+            "samples": 3,
+            "min": 119828480,
+            "median": 120049664.0,
+            "p95": 120070144,
+            "max": 120070144
+        },
+        "shutdown_ms": {
+            "samples": 3,
+            "min": 2048,
+            "median": 2048.0,
+            "p95": 2049,
+            "max": 2049
+        },
+        "startup_ms": {
+            "samples": 3,
+            "min": 528,
+            "median": 533.0,
+            "p95": 535,
+            "max": 535
+        },
+        "step_1_put_ms": {
+            "samples": 3,
+            "min": 545,
+            "median": 598.0,
+            "p95": 654,
+            "max": 654
+        },
+        "step_2_converge_ms": {
+            "samples": 3,
+            "min": 129,
+            "median": 140.0,
+            "p95": 481,
+            "max": 481
+        },
+        "step_3_update_ms": {
+            "samples": 3,
+            "min": 73,
+            "median": 83.0,
+            "p95": 83,
+            "max": 83
+        },
+        "step_4_converge_ms": {
+            "samples": 3,
+            "min": 142,
+            "median": 153.0,
+            "p95": 161,
+            "max": 161
+        },
+        "step_5_crash_ms": {
+            "samples": 3,
+            "min": 73,
+            "median": 82.0,
+            "p95": 83,
+            "max": 83
+        },
+        "step_6_converge_ms": {
+            "samples": 3,
+            "min": 142,
+            "median": 146.0,
+            "p95": 157,
+            "max": 157
+        },
+        "step_7_restart_ms": {
+            "samples": 3,
+            "min": 255,
+            "median": 268.0,
+            "p95": 270,
+            "max": 270
+        },
+        "step_8_connected_ms": {
+            "samples": 3,
+            "min": 63,
+            "median": 70.0,
+            "p95": 75,
+            "max": 75
+        },
+        "storage_bytes": {
+            "samples": 3,
+            "min": 1302528,
+            "median": 1310720.0,
+            "p95": 1327104,
+            "max": 1327104
+        },
+        "total_ms": {
+            "samples": 3,
+            "min": 4108,
+            "median": 4192.0,
+            "p95": 4386,
+            "max": 4386
+        }
+    },
+    "limits": {},
+    "median_delta": {},
+    "errors": [],
+    "passed": true
+}

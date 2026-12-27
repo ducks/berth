@@ -44,6 +44,15 @@ impl Scenario {
     /// should call [super::run] to avoid process-wide cwd changes.
     #[doc(hidden)]
     pub fn execute(&self, lab: &Manifest, cancelled: &AtomicBool) -> Result<Report> {
+        self.observed(lab, cancelled, |_| {})
+    }
+
+    pub(crate) fn observed(
+        &self,
+        lab: &Manifest,
+        cancelled: &AtomicBool,
+        ready: impl FnOnce(&runtime::Status),
+    ) -> Result<Report> {
         let start = Instant::now();
         let path = env::current_dir()?.join("berth.toml");
         ensure!(
@@ -71,14 +80,21 @@ impl Scenario {
             keys: BTreeMap::new(),
             timeout: Duration::from_secs(self.timeout_seconds),
         };
-        let setup = trial.launch(lab).and_then(|status| {
-            report.versions = status.versions;
-            runner.session = runtime::instance()?;
-            runner.check()?;
-            Ok(format!("{} connected nodes", status.nodes.len()))
-        });
+        let launch = trial.launch(lab);
+        let setup = launch
+            .as_ref()
+            .map_err(|e| anyhow::anyhow!("{e:#}"))
+            .and_then(|status| {
+                report.versions.clone_from(&status.versions);
+                runner.session = runtime::instance()?;
+                runner.check()?;
+                Ok(format!("{} connected nodes", status.nodes.len()))
+            });
         drop(lock);
         report.record("startup", start, Some(setup));
+        if let Ok(status) = launch {
+            ready(&status);
+        }
         for step in &self.steps {
             let action = serde_json::to_value(step)?;
             let now = Instant::now();

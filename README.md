@@ -9,7 +9,17 @@ without joining the public network.
 Run trusted tools inside the network with `berth exec`, inspect the peer
 graph and forward local development services. See https://berth.getmoist.dev/docs/ for the released workflow.
 
-## Start a project · Milestone 5 checkout
+## Measure a private network
+
+From the checkout, run `nix develop`, then `berth compat` to check the bundled tools with three and five peers. To time a workload, run
+
+    cd examples/distributed
+    berth bench --budget budget.toml
+    berth bench recovery.toml --json > recovery.json
+
+Each trial creates a fresh disposable network. See docs/benchmarks.md for resource limits, baseline comparison and sample reports.
+
+## Start a project · Milestone 6 checkout
 
 Use `berth new` for guided setup or specify a new directory directly.
 From the repository root run
@@ -191,6 +201,8 @@ isolation = "local"
 | Inspect | ps, inspect, peers, top, top --once --json, topology --format dot, logs -f |
 | Exercise recovery | fault partition, fault delay, fault loss, fault crash, heal (docs/faults.md) |
 | Test a disposable lab | test SCENARIO [--check] [--json or --junit] |
+| Measure a workload | bench [SCENARIO] [--runs N] [--warmup N] [--budget FILE] [--baseline FILE] [--json] |
+| Verify runtime pairs | compat [--nodes 3,5] [--runtime-bin DIR]... [--json] |
 | Preserve and reproduce | snapshot DIR, verify DIR, restore DIR, test SCENARIO --bundle DIR, replay DIR |
 | Enter | exec -- sh, exec --node node-3 -- fdev query |
 | Relay an app | forward --port 8080, forward --list, forward --stop HOST_PORT |

@@ -1,0 +1,28 @@
+{
+    "schema_version": 1,
+    "passed": true,
+    "cells": [
+        {
+            "runtime": "PATH",
+            "nodes": 3,
+            "versions": [
+                "freenet 1.0.0 (tested)",
+                "fdev 0.3.344 (tested)"
+            ],
+            "passed": true,
+            "error": null,
+            "duration_ms": 5043
+        },
+        {
+            "runtime": "PATH",
+            "nodes": 5,
+            "versions": [
+                "freenet 1.0.0 (tested)",
+                "fdev 0.3.344 (tested)"
+            ],
+            "passed": true,
+            "error": null,
+            "duration_ms": 5982
+        }
+    ]
+}

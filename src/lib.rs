@@ -1,5 +1,6 @@
 pub mod access;
 pub mod apps;
+pub mod bench;
 pub mod config;
 pub mod fault;
 pub mod freenet;

@@ -388,3 +388,52 @@ fn template_doctor_reports_missing_executables() {
         );
     }
 }
+
+#[test]
+fn benchmark_validation_and_missing_prerequisites() {
+    let d = tempdir().unwrap();
+    let root = d.path();
+    call(root, &["init"], true);
+    for args in [
+        &["bench", "--runs", "0"][..],
+        &["bench", "--warmup", "6"],
+        &["compat", "--nodes", "1,4"],
+    ] {
+        call(root, args, false);
+    }
+    for budget in [
+        "schema_version=2\n[max]\ntotal_ms=1",
+        "schema_version=1\n[max]\nstep_2_connected_ms=1",
+        "schema_version=1\n[max]\nstartup_ms=-1",
+        "schema_version=1\n[max]",
+    ] {
+        fs::write(root.join("limits.toml"), budget).unwrap();
+        call(root, &["bench", "--budget", "limits.toml"], false);
+    }
+    for args in [
+        &["bench", "--warmup", "1", "--runs", "2"][..],
+        &["compat", "--nodes", "3,5", "--runtime-bin", "missing"],
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_berth"))
+            .args(args)
+            .arg("--json")
+            .current_dir(root)
+            .env_clear()
+            .env("PATH", "/missing")
+            .env("TMPDIR", root)
+            .output()
+            .unwrap();
+        assert!(!out.status.success());
+        let result: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(result["passed"], false);
+        if args[0] == "bench" {
+            assert_eq!(result["samples"].as_array().unwrap().len(), 1);
+            assert_eq!(result["samples"][0]["warmup"], true);
+            assert_eq!(result["metrics"], serde_json::json!({}));
+        } else {
+            assert_eq!(result["cells"].as_array().unwrap().len(), 2);
+        }
+    }
+    assert_eq!(fs::read_dir(root).unwrap().count(), 3);
+    assert!(!root.join(".berth").exists());
+}

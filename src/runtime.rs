@@ -865,3 +865,46 @@ pub(crate) fn sample(cancel: &std::sync::atomic::AtomicBool) -> Result<(String, 
     let status = result.map_err(|_| anyhow::anyhow!("supervisor failed"))?;
     Ok((generation, status))
 }
+
+/// Sample only direct children of the verified supervisor. Require an
+/// exact match on namespace PIDs to avoid reporting a partial RSS total.
+pub(crate) fn ready_rss(s: &Status) -> Result<u64> {
+    let (_link, pid, _pin) = owner(3)?;
+    ensure!(Some(pid) == s.supervisor_pid, "supervisor changed");
+    let mut expected = std::collections::BTreeSet::new();
+    for node in &s.nodes {
+        expected.insert(node.namespace_pid.context("missing child")?);
+    }
+    let mut total = 0;
+    let net = fs::read_link(format!("/proc/{pid}/ns/net"))?;
+    for child in fs::read_to_string(format!("/proc/{pid}/task/{pid}/children"))?.split_whitespace()
+    {
+        let child = child.parse::<u32>()?;
+        let status = fs::read_to_string(format!("/proc/{child}/status"))?;
+        let field = |key: &str| {
+            status
+                .lines()
+                .find_map(|l| l.strip_prefix(key))
+                .context("missing proc field")
+        };
+        let inner = field("NSpid:")?
+            .split_whitespace()
+            .last()
+            .context("namespace PID")?
+            .parse::<u32>()?;
+        ensure!(
+            expected.remove(&inner)
+                && field("PPid:")?.trim() == pid.to_string()
+                && fs::read_link(format!("/proc/{child}/ns/net"))? == net,
+            "unexpected child"
+        );
+        total += field("VmRSS:")?
+            .split_whitespace()
+            .next()
+            .context("VmRSS")?
+            .parse::<u64>()?
+            * 1024;
+    }
+    ensure!(expected.is_empty(), "missing child");
+    Ok(total)
+}

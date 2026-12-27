@@ -38,7 +38,10 @@
         meta.mainProgram = "berth";
       };
     in {
-      packages.${system}.default = berth;
+      packages.${system} = {
+        default = berth;
+        nixos-test = import ./nix/compatibility.nix { inherit pkgs berth; };
+      };
       checks.${system}.default = berth;
       # Keep browser dependencies out of the ordinary CLI and default shell.
       devShells.${system} = {

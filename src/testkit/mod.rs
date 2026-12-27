@@ -178,6 +178,33 @@ impl Step {
 }
 
 impl Scenario {
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+    pub(crate) fn smoke() -> Self {
+        Self {
+            schema_version: 1,
+            name: "peer-restart".into(),
+            timeout_seconds: default_timeout(),
+            steps: vec![
+                Step::Connected {},
+                Step::Restart { node: 2 },
+                Step::Connected {},
+            ],
+        }
+    }
+
+    pub(crate) fn actions(&self) -> Result<Vec<String>> {
+        self.steps
+            .iter()
+            .map(|s| {
+                Ok(serde_json::to_value(s)?["action"]
+                    .as_str()
+                    .context("step action")?
+                    .to_owned())
+            })
+            .collect()
+    }
     // Execute the same captured inputs that will be replayed, even if the
     // caller rebuilds or removes the original contract during the test.
     pub(crate) fn stage(&self, dir: &Path) -> Result<Self> {

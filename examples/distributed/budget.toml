@@ -1,0 +1,9 @@
+# Illustrative ceilings per measured run. Calibrate on your own runner.
+schema_version = 1
+
+[max]
+startup_ms = 90000
+shutdown_ms = 15000
+ready_rss_bytes = 536870912
+child_cpu_ms = 60000
+storage_bytes = 268435456

@@ -79,6 +79,32 @@ impl From<Injection> for berth::fault::Fault {
 }
 #[derive(Subcommand)]
 enum Cmd {
+    /// Measure fresh private networks with an optional scenario
+    Bench {
+        /// Scenario TOML. Defaults to connectivity, restart node 2 and reconnect
+        scenario: Option<PathBuf>,
+        /// Number of measured repetitions (1–30)
+        #[arg(long, default_value_t = 3)]
+        runs: u8,
+        /// Discard this many successful warmup runs (0–5)
+        #[arg(long, default_value_t = 0)]
+        warmup: u8,
+        /// Fail when a measured sample exceeds a TOML budget
+        #[arg(long)]
+        budget: Option<PathBuf>,
+        /// Compare medians with a previous successful JSON report
+        #[arg(long)]
+        baseline: Option<PathBuf>,
+    },
+    /// Exercise installed Freenet tool pairs in disposable restart tests
+    Compat {
+        /// Comma-separated peer counts
+        #[arg(long, value_delimiter = ',', default_value = "3,5")]
+        nodes: Vec<u8>,
+        /// Trusted directory containing both freenet and fdev. Repeat for multiple pairs
+        #[arg(long)]
+        runtime_bin: Vec<PathBuf>,
+    },
     /// List built-in project starters and their default network sizes
     Templates,
     /// Create a new project offline. Omit DIRECTORY for guided terminal setup.
@@ -324,6 +350,14 @@ fn snapshot_info(action: &str, info: berth::snapshot::Info, json: bool) -> Resul
     Ok(())
 }
 
+fn cancellation() -> Result<std::sync::Arc<std::sync::atomic::AtomicBool>> {
+    let cancelled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    for signal in [nix::libc::SIGINT, nix::libc::SIGTERM] {
+        signal_hook::flag::register(signal, cancelled.clone())?;
+    }
+    Ok(cancelled)
+}
+
 fn experiment(
     plan: berth::testkit::Scenario,
     lab: Manifest,
@@ -332,10 +366,7 @@ fn experiment(
     junit: bool,
 ) -> Result<()> {
     let cwd = env::current_dir()?;
-    let cancelled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    for signal in [nix::libc::SIGINT, nix::libc::SIGTERM] {
-        signal_hook::flag::register(signal, cancelled.clone())?;
-    }
+    let cancelled = cancellation()?;
     let tmp = tempfile::Builder::new().prefix("berth-trial-").tempdir()?;
     env::set_current_dir(tmp.path())?;
     let report = plan.execute(&lab, &cancelled).and_then(|report| {
@@ -369,6 +400,79 @@ fn run(cli: Cli) -> Result<()> {
     let cwd = env::current_dir()?;
     let json = cli.json;
     match cli.command {
+        Cmd::Bench {
+            scenario,
+            runs,
+            warmup,
+            budget,
+            baseline,
+        } => {
+            let manifest = config::discover(&cwd, cli.file.as_deref())?;
+            let cancel = cancellation()?;
+            let b = berth::bench::measure(
+                &manifest,
+                scenario.as_deref(),
+                berth::bench::Options {
+                    runs,
+                    warmup,
+                    budget,
+                    baseline,
+                },
+                &cancel,
+            )?;
+            if json {
+                println!("{}", serde_json::to_string(&b)?);
+            } else {
+                println!(
+                    "{} · {} nodes · {} measured runs requested · {} warmups",
+                    b.scenario, b.nodes, b.runs, b.warmup
+                );
+                println!("{}", b.versions.join(" · "));
+                println!(
+                    "{:<29} {:>3} {:>11} {:>12} {:>11} {:>11} {:>12}",
+                    "METRIC", "N", "MIN", "MEDIAN", "P95", "MAX", "MEDIAN Δ"
+                );
+                for (k, v) in &b.metrics {
+                    let delta = b
+                        .median_delta
+                        .get(k)
+                        .map_or_else(|| "—".into(), |d| format!("{d:+.1}"));
+                    println!(
+                        "{k:<29} {:>3} {:>11} {:>12.1} {:>11} {:>11} {delta:>12}",
+                        v.samples, v.min, v.median, v.p95, v.max
+                    );
+                }
+                for error in &b.errors {
+                    eprintln!("{error}");
+                }
+            }
+            ensure!(b.passed, "benchmark failed");
+            return Ok(());
+        }
+        Cmd::Compat { nodes, runtime_bin } => {
+            ensure!(
+                cli.file.is_none(),
+                "compat uses temporary projects. Omit --file"
+            );
+            let cancel = cancellation()?;
+            let matrix = berth::bench::matrix(&runtime_bin, &nodes, &cancel)?;
+            if json {
+                println!("{}", serde_json::to_string(&matrix)?);
+            } else {
+                for c in &matrix.cells {
+                    println!(
+                        "{}  {:>2} nodes  {}  {}  {}",
+                        c.runtime,
+                        c.nodes,
+                        if c.passed { "PASS" } else { "FAIL" },
+                        c.versions.join(" · "),
+                        c.error.as_deref().unwrap_or_default()
+                    );
+                }
+            }
+            ensure!(matrix.passed, "compatibility checks failed");
+            return Ok(());
+        }
         Cmd::Templates => return onboarding::list(json),
         Cmd::New {
             directory,

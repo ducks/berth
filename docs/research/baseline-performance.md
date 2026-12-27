@@ -84,3 +84,37 @@ overhead and are unsuitable as latency guarantees. Earlier development
 runs included a setup timeout during heavy disk activity and a graph
 timeout after relay rejections. Keep these failures visible when assessing
 future readiness changes.
+
+## Milestone 6 · Disposable release benchmarks
+
+Measured 2026-12-26 on Manjaro Linux 6.6.162-2, Intel Core i7-7700K,
+8 logical CPUs, 31 GiB RAM. Native namespaces, temporary labs on tmpfs,
+Freenet 1.0.0 and fdev 0.3.344 from the pinned Nix pair. Release build of
+the Milestone 6 checkout, still reporting the preceding Cargo version.
+Each column is the median of three sequential trials without warmup,
+with the full observed range in parentheses. No other Berth workload
+ran concurrently. The host was shared. These are descriptive samples.
+
+| Metric | Three peers | Five peers |
+| --- | ---: | ---: |
+| Startup ms | 530 (475–536) | 1485 (1466–1522) |
+| Restart node 2 ms | 2312 (2305–6266) | 2324 (2323–2325) |
+| Shutdown ms | 2049 (2007–2049) | 2050 (2049–2057) |
+| Total ms | 5044 (4967–8960) | 6015 (5991–6058) |
+| Waited child CPU ms | 836 (623–2155) | 1897 (1789–1909) |
+| Ready RSS bytes | 119812096 (119300096–120053760) | 200630272 (200445952–200921088) |
+| Allocated bytes | 327680 (327680–356352) | 585728 (585728–606208) |
+
+One slow restart dominated the three-node range. The sample cannot
+establish whether retries, routing or host activity caused it. Separately,
+the three-peer counter scenario took 4192 ms (4108–4386). GETs through
+both surviving readers after the publisher exited took 146 ms (142–157).
+
+    make release fixture
+    target/release/berth --file tests/contract/berth.toml bench --json
+    target/release/berth --file examples/distributed/berth.toml bench --budget examples/distributed/budget.toml --json
+    target/release/berth --file tests/contract/berth.toml bench tests/contract/disappearance.toml --json
+    target/release/berth compat --json
+
+Raw reports are three.json, five.json, contract.json and matrix.json under
+docs/research/milestone-6/. See docs/benchmarks.md for definitions.
