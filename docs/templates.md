@@ -1,6 +1,6 @@
 # Start a Freenet project
 
-Use the Milestone 5 checkout on x86_64 Linux. From the repository root
+Use the v20261227.0.0 checkout on x86_64 Linux. From the repository root
 run nix develop. The shell supplies Berth, Freenet, fdev, iproute2,
 util-linux, Python, Node.js, Rust and Cargo. You can work outside the
 checkout while the shell is active.

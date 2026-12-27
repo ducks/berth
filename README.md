@@ -9,7 +9,7 @@ without joining the public network.
 Run trusted tools inside the network with `berth exec`, inspect the peer
 graph and forward local development services. See https://berth.getmoist.dev/docs/ for the released workflow.
 
-## Measure a private network
+## Measure a private network · 20261227.0.0
 
 From the checkout, run `nix develop`, then `berth compat` to check the bundled tools with three and five peers. To time a workload, run
 
@@ -19,7 +19,7 @@ From the checkout, run `nix develop`, then `berth compat` to check the bundled t
 
 Each trial creates a fresh disposable network. See docs/benchmarks.md for resource limits, baseline comparison and sample reports.
 
-## Start a project · Milestone 6 checkout
+## Start a project · 20261227.0.0
 
 Use `berth new` for guided setup or specify a new directory directly.
 From the repository root run
@@ -96,7 +96,7 @@ Berth 20261226.2.0 adds trusted builds, private contract deployment and a
 browser preview. Get the example from the repository on x86_64 Linux.
 Review examples/guestbook before approving its build.
 
-    git clone --branch v20261226.4.0 https://github.com/ducks/berth.git
+    git clone --branch v20261227.0.0 https://github.com/ducks/berth.git
     cd berth
 
     nix develop .#guestbook -c nu

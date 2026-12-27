@@ -1,6 +1,6 @@
 # First network
 
-For a guided start from the Milestone 5 checkout, run nix develop and then
+For a guided start from the v20261227.0.0 checkout, run nix develop and then
 berth new. See docs/templates.md for the four built-in projects.
 
 Use a local x86_64 Linux machine with Nix. On installations where flakes

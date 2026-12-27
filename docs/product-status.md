@@ -17,6 +17,14 @@ Five nodes by default. Commands include init, validate, config, schema,
 doctor, up, start, ps, logs, inspect, peers, topology, exec, forward,
 restart, stop, down and completions.
 
+## Milestones 5–6 · 20261227.0.0
+
+Use berth templates and berth new to create a network, recovery test,
+counter or guestbook offline. Check prerequisites with berth doctor
+--template NAME. Run berth bench to measure disposable trials and
+berth compat to check installed runtime pairs. See docs/templates.md
+and docs/benchmarks.md.
+
 ## Milestones 3.5–4.5 · 20261226.4.0
 
 Use fault and heal for private peer traffic and crash tests. Run TOML

@@ -1,6 +1,6 @@
 # Benchmarking a Freenet workload
 
-Use the Milestone 6 checkout on x86_64 Linux. In nix develop, from the
+Use the v20261227.0.0 checkout on x86_64 Linux. In nix develop, from the
 repository root, use an optimized binary and a quiet machine.
 
     make release

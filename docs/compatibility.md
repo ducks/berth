@@ -29,7 +29,7 @@ An inherited FREENET_NODE_URL can override selection. The adapter clears
 it and sets MODE=network and WS_API_PORT. Real queries and diagnostics
 confirmed the selected node. Explicit fdev flags still belong to the caller.
 
-## Milestone 6 checkout
+## Milestone 6 · 20261227.0.0
 
 The x86_64 Manjaro host passed berth compat at 3 and 5 nodes with
 Freenet 1.0.0 and fdev 0.3.344. See research/milestone-6/matrix.json.

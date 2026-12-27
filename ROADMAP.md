@@ -51,12 +51,12 @@ invariants, CI reports and a reusable Rust testkit. See docs/scenarios.md.
 Stopped lab snapshots, verified restore, portable state, scenario bundles
 and fresh experiment replay. See docs/snapshots.md.
 
-## 5 · Developer onboarding and templates (checkout)
+## 5 · Developer onboarding and templates (20261227.0.0)
 
 Guided setup, built-in project templates and reusable contract and failure
 fixtures. See docs/templates.md.
 
-## 6 · Performance benchmarking and compatibility
+## 6 · Performance benchmarking and compatibility (20261227.0.0)
 
 Disposable scenario benchmarks, resource ceilings, baseline comparisons,
 runtime pair matrices and a NixOS guest test. See docs/benchmarks.md.
