@@ -122,6 +122,7 @@ async function interactions(browser){
   await page.keyboard.press('Escape')
   assert(await page.locator('#menu').evaluate(a=>a===document.activeElement))
   assert(await page.locator('#nav').isHidden())
+  const docsLinks = new Set()
   for (const [path,title] of [['/docs/','Using Berth.'],['/roadmap/','Roadmap.'],['/','Works on your computer.']]) {
     await page.locator('#menu').click()
     await page.locator(`#nav a[href="${path}"]`).click()
@@ -130,10 +131,13 @@ async function interactions(browser){
     assert.equal(await page.locator('h1').textContent(),title)
     assert.equal(await page.locator('#nav [aria-current]').getAttribute('href'),path)
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://berth.getmoist.dev'+path)
+    if(path==='/docs/') {
+      for(const id of await page.locator('[id]').evaluateAll(nodes=>nodes.map(node=>node.id))) docsLinks.add('/docs/#'+id)
+    }
     for(const anchor of await page.locator('a').all()){
       const href=await anchor.getAttribute('href')
       if(href.startsWith('#')) assert.equal(await page.locator(href).count(),1,href)
-      else assert(/^https:\/\/(github.com|crates.io)\//.test(href)||['/','/docs/','/roadmap/','/docs/#access','/docs/#guestbook','/docs/#lab-browser','/docs/#dashboard'].includes(href),href)
+      else assert(/^https:\/\/(github.com|crates.io)\//.test(href)||['/','/docs/','/roadmap/'].includes(href)||docsLinks.has(href),href)
     }
     if(path==='/') break
     await toggle.click()
