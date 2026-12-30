@@ -54,6 +54,8 @@ restart a crashed peer without touching your active lab.
 Use --check to validate offline or --junit for CI. See docs/scenarios.md
 for contract assertions and docs/faults.md for interactive failures.
 
+Run one private scenario in a downstream pipeline with the [CI guide](docs/ci.md).
+
 ## Watch a running lab · 20261226.3.0
 
 In a second terminal in the project, run `berth top`. Press 2 to see who

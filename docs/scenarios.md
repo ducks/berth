@@ -113,6 +113,8 @@ supervisor exits when it detects pipe closure after any active request.
 An uncatchable kill can leave the temporary directory. Confirm the lab
 is stopped with berth ps there before removing that directory.
 
+For pinned runtime checks, bounded jobs and sanitized artifacts see [downstream CI](ci.md).
+
 ## Save a run
 
 Add --bundle NEW_DIRECTORY to retain the inputs, report and stopped

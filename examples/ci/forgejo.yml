@@ -1,0 +1,14 @@
+name: Consumer
+on: workflow_dispatch
+jobs:
+  propagation:
+    runs-on: berth-ephemeral
+    timeout-minutes: 6
+    steps:
+      - uses: https://github.com/actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: cargo build --release --locked --target wasm32-unknown-unknown
+      - run: python3 -I /opt/berth/ci/run.py --scenario disappearance.toml --runtime /opt/berth/ci/baseline.json --output reports
+      - if: always()
+        run: cat reports/summary.md

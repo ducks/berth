@@ -63,7 +63,11 @@ runtime pair matrices and a NixOS guest test. See docs/benchmarks.md.
 Additional production backends remain deferred until a concrete workload
 needs one and it can preserve isolation and cleanup guarantees.
 
+## 7 · CI integration (checkout)
+
+Run a disposable downstream scenario with pinned tools and sanitized reports. See docs/ci.md.
+
 ## Longer term
 
 Application registries, remote development, multi-machine labs, MCP,
-reusable GitHub Actions and contributions to Freenet upstream.
+and contributions to Freenet upstream.

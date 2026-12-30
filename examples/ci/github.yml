@@ -1,0 +1,29 @@
+name: Consumer
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  propagation:
+    runs-on: [self-hosted, linux, berth-ephemeral]
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [baseline, candidate]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: cargo build --release --locked --target wasm32-unknown-unknown
+      - uses: ducks/berth/ci@REPLACE_WITH_REVIEWED_COMMIT
+        with:
+          scenario: disappearance.toml
+          runtime: /opt/pins/${{ matrix.pair }}.json
+          runtime-bin: /opt/pairs/${{ matrix.pair }}
+          output: reports
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reports-${{ matrix.pair }}
+          path: reports/
+          retention-days: 3

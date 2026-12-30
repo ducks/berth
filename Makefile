@@ -60,7 +60,7 @@ datever: ## Advance the Cargo version to the next daily DateVer release (UTC)
 	$(CARGO) metadata --format-version 1 --offline > /dev/null
 datever-check: ## Check the current release date and Cargo version format
 	python3 scripts/datever.py
-ci: datever-check fmt-check lint check build test docs schema-check ## Run standard CI
+ci: test-ci-portable datever-check fmt-check lint check build test docs schema-check ## Run standard CI
 dist: release ## Package CLI and checksum
 	mkdir -p dist
 	tar -czf dist/berth-x86_64-linux.tar.gz LICENSE -C target/release berth
@@ -128,3 +128,9 @@ test-benchmarks: release fixture ## Require real benchmark and compatibility che
 	timeout -k 40s 900s python3 -E tests/integration/benchmarks.py
 test-nixos: ## Exercise the packaged CLI as a regular user in a NixOS VM (KVM)
 	$(NIX) build --no-link -L .#nixos-test
+
+.PHONY: test-ci-portable test-consumer
+test-ci-portable: ## Check CI redaction, pinning and ownership offline
+	python3 -I tests/ci_portable.py
+test-consumer: release fixture ## Exercise the downstream CI entry point on real peers
+	timeout -k 60s 600s python3 -I tests/integration/consumer.py

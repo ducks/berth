@@ -1,0 +1,43 @@
+name: Berth scenario
+description: Check a trusted local Freenet scenario on an isolated Linux runner
+inputs:
+  scenario:
+    description: Scenario beside berth.toml
+    required: true
+  runtime:
+    description: Reviewed SHA-256 pair file (defaults to this action's baseline)
+    default: ''
+  runtime-bin:
+    description: Optional directory containing both tools
+    default: ''
+  berth:
+    description: Unwrapped Berth executable
+    default: berth
+  timeout:
+    description: Deadline in seconds
+    default: '120'
+  output:
+    description: New directory for sanitized reports
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SCENARIO: ${{ inputs.scenario }}
+        PIN: ${{ inputs.runtime }}
+        PAIR: ${{ inputs.runtime-bin }}
+        BERTH: ${{ inputs.berth }}
+        SECONDS_LIMIT: ${{ inputs.timeout }}
+        OUT: ${{ inputs.output }}
+      run: |
+        status=0
+        args=()
+        if [[ -n "$PAIR" ]]; then args+=(--runtime-bin "$PAIR"); fi
+        python3 -I "$GITHUB_ACTION_PATH/run.py" --scenario "$SCENARIO" \
+          --runtime "${PIN:-$GITHUB_ACTION_PATH/baseline.json}" --berth "$BERTH" \
+          --timeout "$SECONDS_LIMIT" --output "$OUT" "${args[@]}" || status=$?
+        if [[ -n "${GITHUB_STEP_SUMMARY:-}" && -f "$OUT/summary.md" && $status != 2 ]]; then
+          cat -- "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$status"
