@@ -46,6 +46,10 @@ jobs:
           test -s site/private/ShipsWhistle-Bold.woff2
       - run: make site-build
       - uses: actions/configure-pages@v5
+      - uses: ducks/generalpurpose.design/analytics@4c8620a5da77fcbe4e630ec762e6284721598c8b
+        with:
+          directory: site/dist
+          hostname: berth.getmoist.dev
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site/dist

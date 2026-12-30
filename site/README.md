@@ -4,7 +4,7 @@ The port authority lettering, paired harbor and wide terminal follow the
 approved Berth-Landing.zip. The site covers the published CLI and upcoming work.
 The browser never runs a shell or contacts a peer. Anchors, controls, text,
 accessible fallback and node diagrams live in src/. The examples use the
-repository's five-node manifest. No backend, remote fonts or analytics.
+repository's five-node manifest. The production Pages build adds the shared GPD loader for stats.getmoist.dev. Local builds remain untracked.
 
 From the repository root with Node 24, npm and Python 3
 
