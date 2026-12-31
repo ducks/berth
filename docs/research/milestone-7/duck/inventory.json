@@ -1,0 +1,40 @@
+{
+  "version": "20261227.0.0",
+  "arch": "x86_64",
+  "entry": "tributary --demo",
+  "runtime": [
+    {
+      "base": "debian:bookworm-slim",
+      "image_id": "sha256:b1cc73e64d14d8ef890b767427fe0cc67eb4b78ee513cc7166e739f25e2de095",
+      "libc": "glibc 2.36",
+      "sha256": {
+        "tributary": "5939ee7a87bf1df51befb37ac1ae57e9138d2c8e35bffd023e77f24198f89f60",
+        "libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+        "libc.so.6": "6b4a45352fd0c540a9c7c718f35ce8c8e46a4e482f9d3885a910c32d1a0e1421",
+        "ld-linux-x86-64.so.2": "02bcda52c1a5dfc236f94d9e5255b4a0e26347d8a372a5223b650e31f291ce3c"
+      }
+    },
+    {
+      "base": "ubuntu:24.04",
+      "image_id": "sha256:6226d003cc97b3276d3822186efd8a17356b0c186e7210dd1fd8fc71d2ec1969",
+      "libc": "glibc 2.39",
+      "sha256": {
+        "tributary": "5939ee7a87bf1df51befb37ac1ae57e9138d2c8e35bffd023e77f24198f89f60",
+        "libgcc_s.so.1": "96c052980c61f341ed58c5286b8c4f14d798ddfd83bd72a2e80a4a8262b0a76f",
+        "libc.so.6": "097407f53c91508039447fce0de01efeb60360abaa6508a47ec9023ff1d63514",
+        "ld-linux-x86-64.so.2": "bc3a160bc03c5b3d03f8eefada00cc99cb9dee5b0c1057565551b667e087df64"
+      }
+    }
+  ],
+  "local_host_after_run": {
+    "libc": [
+      "glibc",
+      "2.44"
+    ],
+    "sha256": {
+      "ld-linux-x86-64.so.2": "f5e11cc62f8f2c24dff532982559f4303dba3b17e7450551372a88c8e7ea8757",
+      "libgcc_s.so.1": "e618cb9c90c2eb3a1dad1cfea5b6c1eebcf2e799ad805976f4ae47bdd61c716a",
+      "libc.so.6": "02c8c3d06180beee9c7d0392aa85736c7d19f274a81e7f8f0b3d9e28e0641524"
+    }
+  }
+}

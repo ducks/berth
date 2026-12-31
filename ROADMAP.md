@@ -63,6 +63,12 @@ runtime pair matrices and a NixOS guest test. See docs/benchmarks.md.
 Additional production backends remain deferred until a concrete workload
 needs one and it can preserve isolation and cleanup guarantees.
 
+## 7 · Declarative experiments (checkout)
+
+Plan, run and compare sequential recovery trials. Keep client-specific
+recovery in the optional Operation Lost Duck harness. See docs/experiments.md.
+Parallel and multi-host execution remain deferred.
+
 ## 7 · CI integration (checkout)
 
 Run a disposable downstream scenario with pinned tools and sanitized reports. See docs/ci.md.

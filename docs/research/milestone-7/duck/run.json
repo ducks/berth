@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "provenance": "local_candidate_unsigned",
+  "sha256": {
+    "archive": "07b27fab0b66b216d898c72837c863d914660c6935e396fff6ff6d6a727155c7",
+    "riverctl": "2be86585ef454ab09f380363fb8e15afc51eb5001cbba650eb20c60d2e574b60",
+    "client.py": "f095d756b74c1d176e55b6df3a996ea869c9e3b87bfa068aa091b0d6ba406972",
+    "run.py": "11f954645b01c75a4359f0297bd42ba52888aad928ad3c5f19a4389b6777da28"
+  },
+  "berth_sha256": "8b2bbeba030172749db0a822e3e9da74514dfb563d970870ee53d07d44d8b8a6",
+  "cases": [
+    "baseline",
+    "none",
+    "one",
+    "both",
+    "missing"
+  ],
+  "loss": "profile_only",
+  "sent_dm_history": "unverified",
+  "dm_carrier": "Builders"
+}

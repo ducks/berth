@@ -5,6 +5,8 @@
 * Run the opt-in two-host Placeville Lighthouse exercise with SSH workers, private UDP relay and cleanup receipts.
 
 * Verify pinned Freenet tools and publish sanitized downstream scenario reports with ci/run.py and a composite action.
+* Plan and run bounded recovery experiments. Compare sanitized journals offline.
+* Add an opt-in Tributary identity recovery drill using private synthetic rooms.
 
 ## 20261227.0.0 · 2026-12-27 UTC · Milestones 5 and 6
 

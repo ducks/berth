@@ -95,15 +95,22 @@ impl Scenario {
         if let Ok(status) = launch {
             ready(&status);
         }
+        let mut fault_pending = false;
         for step in &self.steps {
             let action = serde_json::to_value(step)?;
             let now = Instant::now();
             let result = report.passed.then(|| {
+                if step.traffic().is_some() {
+                    fault_pending = true;
+                }
                 runner
                     .check()
                     .and_then(|_| runner.step(step))
                     .and_then(|msg| runner.check().map(|_| msg))
             });
+            if matches!(step, Step::Heal {}) && matches!(result, Some(Ok(_))) {
+                fault_pending = false;
+            }
             report.record(
                 action["action"].as_str().context("step action")?,
                 now,
@@ -111,11 +118,20 @@ impl Scenario {
             );
         }
         let now = Instant::now();
+        // A failed assertion or cancellation may have skipped a planned heal.
+        // This private trial still owns the worker. Always finish it even if
+        // the traffic controller is unavailable.
+        let heal = if !report.passed && fault_pending {
+            runtime::fault(Fault::Heal).map(|_| ())
+        } else {
+            Ok(())
+        };
         report.record(
             "shutdown",
             now,
             Some(trial.finish().and_then(|_| {
                 ensure!(!state::active()?, "trial still active");
+                heal?;
                 Ok("no active supervisor".into())
             })),
         );

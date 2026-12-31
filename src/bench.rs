@@ -29,7 +29,7 @@ pub struct Stats {
     pub p95: u64,
     pub max: u64,
 }
-fn stats(mut v: Vec<u64>) -> Option<Stats> {
+pub(crate) fn stats(mut v: Vec<u64>) -> Option<Stats> {
     let n = v.len();
     if n == 0 {
         return None;

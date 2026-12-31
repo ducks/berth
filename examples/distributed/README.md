@@ -16,3 +16,8 @@ To measure recovery in fresh networks from this directory run
 
 The example ceilings are illustrative. Calibrate them for your runner.
 Omit recovery.toml to measure a single node restart without traffic faults.
+
+Use the Milestone 7 checkout to vary the partition hold time. Run
+`../../target/release/berth experiment plan experiment.toml` and then
+`../../target/release/berth experiment run experiment.toml --output run-a`.
+See [recovery experiments](../../docs/experiments.md).

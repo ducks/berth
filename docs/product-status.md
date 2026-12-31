@@ -19,6 +19,10 @@ restart, stop, down and completions.
 
 ## Milestone 7 · Checkout
 
+Use berth experiment to plan a recovery matrix, run isolated trials and
+compare the results offline. The optional Lost Duck example checks room
+identity recovery from separate backups. See docs/reviews/milestone-7.md.
+
 The [CI runner](ci.md) checks one scenario per job. Provider examples await live provider verification.
 
 ## Milestones 5–6 · 20261227.0.0

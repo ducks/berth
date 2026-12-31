@@ -13,6 +13,16 @@ graph and forward local development services. See https://berth.getmoist.dev/doc
 
 Use [Lighthouse](docs/lighthouse.md) to verify a Placeville bridge update across two private SSH workers. Try `make test-lighthouse` with two disposable KVM guests.
 
+## Compare recovery experiments · Milestone 7 checkout
+
+Run `make release` in nix develop, then inspect a four-trial plan offline.
+
+    target/release/berth experiment plan examples/distributed/experiment.toml
+    target/release/berth experiment run examples/distributed/experiment.toml --output target/run-a
+
+See [experiments](docs/experiments.md) for comparison and reporting and
+[Operation Lost Duck](examples/lost-duck/README.md) for a private client recovery drill.
+
 ## Measure a private network · 20261227.0.0
 
 From the checkout, run `nix develop`, then `berth compat` to check the bundled tools with three and five peers. To time a workload, run
