@@ -178,6 +178,43 @@ impl Step {
 }
 
 impl Scenario {
+    /// Only bind the verified partition/restart protocol. Extra peers
+    /// join the complement of the partition and both full graph checks.
+    pub(crate) fn recovery(&self, nodes: u8, hold_ms: u32) -> Result<(Self, Vec<u8>, u8, u64)> {
+        let [
+            Step::Partition { group },
+            Step::Traffic { min_drops, .. },
+            Step::Heal {},
+            Step::Connected {},
+            Step::Crash { node },
+            Step::Restart { node: restart },
+            Step::Connected {},
+        ] = self.steps.as_slice()
+        else {
+            anyhow::bail!(
+                "scenario must partition, verify drops, heal, probe, crash, restart and probe"
+            )
+        };
+        ensure!(
+            *min_drops > 0 && node == restart && *node <= nodes,
+            "scenario needs positive min_drops and a valid restart peer for matrix.nodes"
+        );
+        self.steps[0].traffic().unwrap().validate(nodes)?;
+        let mut bound = self.clone();
+        bound.steps.insert(1, Step::Wait { ms: hold_ms });
+        Ok((bound, group.clone(), *node, self.timeout_seconds))
+    }
+
+    pub(crate) fn drop_thresholds(&self) -> (u64, u64) {
+        match self.steps.get(1) {
+            Some(Step::Traffic {
+                min_drops,
+                min_packets,
+            }) => (*min_drops, *min_packets),
+            _ => (0, 0),
+        }
+    }
+
     pub(crate) fn name(&self) -> &str {
         &self.name
     }

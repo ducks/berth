@@ -60,7 +60,7 @@ datever: ## Advance the Cargo version to the next daily DateVer release (UTC)
 	$(CARGO) metadata --format-version 1 --offline > /dev/null
 datever-check: ## Check the current release date and Cargo version format
 	python3 scripts/datever.py
-ci: test-ci-portable datever-check fmt-check lint check build test docs schema-check ## Run standard CI
+ci: test-ci-portable test-duck-portable datever-check fmt-check lint check build test docs schema-check ## Run standard CI
 dist: release ## Package CLI and checksum
 	mkdir -p dist
 	tar -czf dist/berth-x86_64-linux.tar.gz LICENSE -C target/release berth
@@ -128,6 +128,21 @@ test-benchmarks: release fixture ## Require real benchmark and compatibility che
 	timeout -k 40s 900s python3 -E tests/integration/benchmarks.py
 test-nixos: ## Exercise the packaged CLI as a regular user in a NixOS VM (KVM)
 	$(NIX) build --no-link -L .#nixos-test
+
+.PHONY: test-experiments test-duck-portable lost-duck
+test-experiments: release ## Run the private matrix, check cancellation, deadline and control lab
+	timeout -k 60s 900s python3 -E tests/integration/experiments.py
+test-duck-portable: ## Exercise adapter error paths without River
+	python3 -B tests/integration/duck_portable.py
+lost-duck: export ARCHIVE := $(value ARCHIVE)
+lost-duck: export RIVERCTL := $(value RIVERCTL)
+lost-duck: export APPROVE := $(value APPROVE)
+lost-duck: export OUTPUT := $(value OUTPUT)
+lost-duck: ## Review or run the private recovery drill with ARCHIVE, RIVERCTL, APPROVE and OUTPUT
+	@set -eu; set -- "$${ARCHIVE:?Set ARCHIVE to a trusted Tributary candidate. See examples/lost-duck/README.md}"; \
+	if [ -n "$$RIVERCTL" ]; then set -- "$$@" --riverctl "$$RIVERCTL"; fi; \
+	if [ -n "$$APPROVE" ]; then set -- "$$@" --approve "$$APPROVE" --output "$${OUTPUT:?Set OUTPUT to a new directory}"; fi; \
+	python3 -B examples/lost-duck/run.py "$$@"
 
 .PHONY: test-ci-portable test-consumer
 test-ci-portable: ## Check CI redaction, pinning and ownership offline

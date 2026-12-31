@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "cases": {
+    "n5-h2000": {
+      "planned": 2,
+      "attempted": 2,
+      "passed": 2,
+      "failed": 0,
+      "blocked": 0,
+      "timed_out": 0,
+      "canceled": 0,
+      "unstarted": 0,
+      "cleanup_failed": 0,
+      "samples": 2,
+      "phases": {
+        "exposure": {
+          "n": 2,
+          "median_ms": 2134.0,
+          "range_ms": [
+            2118,
+            2150
+          ]
+        },
+        "restart": {
+          "n": 2,
+          "median_ms": 1631.5,
+          "range_ms": [
+            504,
+            2759
+          ]
+        },
+        "shutdown": {
+          "n": 2,
+          "median_ms": 2048.0,
+          "range_ms": [
+            2048,
+            2048
+          ]
+        },
+        "startup": {
+          "n": 2,
+          "median_ms": 1412.0,
+          "range_ms": [
+            1383,
+            1441
+          ]
+        }
+      },
+      "median_ms": 71.5,
+      "range_ms": [
+        67,
+        76
+      ],
+      "lines": [
+        1,
+        3
+      ],
+      "reasons": {}
+    },
+    "n5-h500": {
+      "planned": 2,
+      "attempted": 2,
+      "passed": 2,
+      "failed": 0,
+      "blocked": 0,
+      "timed_out": 0,
+      "canceled": 0,
+      "unstarted": 0,
+      "cleanup_failed": 0,
+      "samples": 2,
+      "phases": {
+        "exposure": {
+          "n": 2,
+          "median_ms": 670.5,
+          "range_ms": [
+            662,
+            679
+          ]
+        },
+        "restart": {
+          "n": 2,
+          "median_ms": 4641.5,
+          "range_ms": [
+            4333,
+            4950
+          ]
+        },
+        "shutdown": {
+          "n": 2,
+          "median_ms": 2048.0,
+          "range_ms": [
+            2045,
+            2051
+          ]
+        },
+        "startup": {
+          "n": 2,
+          "median_ms": 1456.0,
+          "range_ms": [
+            1454,
+            1458
+          ]
+        }
+      },
+      "median_ms": 81.5,
+      "range_ms": [
+        79,
+        84
+      ],
+      "lines": [
+        2,
+        4
+      ],
+      "reasons": {}
+    }
+  },
+  "plan": {
+    "schema_version": 1,
+    "name": "recovery",
+    "scenario_digest": "0a1d89da499e896f41766b0190490a56fa45767c88c96d910cf99ad5cb73b8c1",
+    "metric": "v1: first reciprocal graph probe after confirmed heal, milliseconds",
+    "manifest_digest": "6456ea5593c1e67c3d86bd8d1168bf12ec63260f91a04ee23224d69061a0f6ba",
+    "min_drops": 1,
+    "min_packets": 0,
+    "repetitions": 2,
+    "seed": 42,
+    "limits": {
+      "max_trials": 4,
+      "parallelism": 1,
+      "trial_seconds": 180,
+      "max_recovery_ms": 30000
+    },
+    "step_timeout_seconds": 30,
+    "case_count": 2,
+    "cases": [
+      {
+        "id": "n5-h500",
+        "nodes": 5,
+        "hold_ms": 500,
+        "group": [
+          1,
+          3
+        ],
+        "complement": [
+          2,
+          4,
+          5
+        ],
+        "restart": 2,
+        "effective_digest": "4a0ebea9c0c48e66dbf16d7da1aa9850fa5e6cc7ba0ae771ad7dad7ca34414de"
+      },
+      {
+        "id": "n5-h2000",
+        "nodes": 5,
+        "hold_ms": 2000,
+        "group": [
+          1,
+          3
+        ],
+        "complement": [
+          2,
+          4,
+          5
+        ],
+        "restart": 2,
+        "effective_digest": "076df06b79dd03e06eece3fac96d18330981b81689d9b1f342975ddc9f5d94c2"
+      }
+    ],
+    "order": [
+      {
+        "id": "n5-h2000-r1",
+        "case": 1
+      },
+      {
+        "id": "n5-h500-r2",
+        "case": 0
+      },
+      {
+        "id": "n5-h2000-r2",
+        "case": 1
+      },
+      {
+        "id": "n5-h500-r1",
+        "case": 0
+      }
+    ],
+    "tools": [
+      "setsid",
+      "unshare",
+      "ip",
+      "tc",
+      "freenet",
+      "fdev"
+    ],
+    "assertions": [
+      "kernel drops",
+      "heal",
+      "connected",
+      "crash",
+      "restart",
+      "connected",
+      "cleanup"
+    ],
+    "output_policy": "Sanitized metrics only. No captures. Cancellation drain and cleanup may extend elapsed time.",
+    "helpers": [],
+    "scheduling_budget_seconds": 720
+  },
+  "binary": "84f534920a6e49beecccf37d4891547658268f92785fb26e2379b9d6b7228663",
+  "berth": "20261227.0.0",
+  "platform": "x86_64-linux",
+  "kernel": "6.6.162-2-MANJARO",
+  "revision": "b998616cf78d4fc96bc366d8ae0cef893d677813",
+  "dirty": true,
+  "versions": [
+    [
+      "freenet 1.0.0 (tested)",
+      "fdev 0.3.344 (tested)"
+    ]
+  ],
+  "tool_digests": [
+    {
+      "fdev": "e078eb46e38a9019fcdcc6280376e4d15cb8b4ac316cca77d65da71b5742ba8b",
+      "freenet": "02c2ee33b3107e2f343420137df723d0cdf975f54f34e21666c9c1df0de79577",
+      "ip": "e92c8165a4dc178a4bab88ecda79c3c08f87ef5c477934d744110207f95dfa6b",
+      "setsid": "57ff0a68986ba871e838fd2540e49339663536ff3794699d9cb1e6ae4012a1a8",
+      "tc": "f321cfb79c6e1fd7ca6c1fe0cb7625ca61530a7c935ab45e57fcd65a5d104801",
+      "unshare": "80253400de48c44dcf5d7a3951f0005c4a936ecfd5cd00dbc19c74a5033aa746"
+    }
+  ]
+}

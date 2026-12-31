@@ -78,7 +78,188 @@ impl From<Injection> for berth::fault::Fault {
     }
 }
 #[derive(Subcommand)]
+enum ExperimentCmd {
+    /// Validate all cases offline and show the effective trial order
+    Plan { file_path: PathBuf },
+    /// Execute sequential trials in disposable networks
+    Run {
+        file_path: PathBuf,
+        #[arg(long)]
+        output: PathBuf,
+        /// Refuse changes since an inspected plan
+        #[arg(long)]
+        expect_plan: Option<String>,
+    },
+    /// Rebuild a Markdown or JSON report without starting peers
+    Report { directory: PathBuf },
+    /// Compare two result directories offline
+    Compare {
+        baseline: PathBuf,
+        candidate: PathBuf,
+    },
+}
+
+fn markdown(s: &berth::experiment::Summary) -> String {
+    use std::fmt::Write;
+    let mut text = format!(
+        "# {}\n\n{} · {} · Berth {}\n\n{}\n\n",
+        s.plan.name, s.platform, s.kernel, s.berth, s.plan.metric
+    );
+    text.push_str("| Case | Attempts / planned | Passed | Failed | Blocked | Timed out | Canceled | Unstarted | Cleanup failures | Samples | Median ms | Range ms | Raw lines |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    for (id, c) in &s.cases {
+        let median = c.median_ms.map_or("—".into(), |v| v.to_string());
+        let range = c.range_ms.map_or("—".into(), |[a, b]| format!("{a}–{b}"));
+        let lines = c
+            .lines
+            .iter()
+            .map(|n| format!("[{n}](trials.jsonl#L{n})"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        writeln!(text,"| {id} | {} / {} | {} | {} | {} | {} | {} | {} | {} | {} | {median} | {range} | {lines} |",c.attempted,c.planned,c.passed,c.failed,c.blocked,c.timed_out,c.canceled,c.unstarted,c.cleanup_failed,c.samples).unwrap();
+    }
+    text.push_str("\nPhase medians in ms, with range and sample count\n\n| Case | Startup | Exposure | Restart | Shutdown |\n|---|---|---|---|---|\n");
+    for (id, c) in &s.cases {
+        write!(text, "| {id} |").unwrap();
+        for phase in ["startup", "exposure", "restart", "shutdown"] {
+            if let Some(v) = c.phases.get(phase) {
+                write!(
+                    text,
+                    " {} ({}–{}, n={}) |",
+                    v.median_ms, v.range_ms[0], v.range_ms[1], v.n
+                )
+                .unwrap();
+            } else {
+                text.push_str(" — |");
+            }
+        }
+        text.push('\n');
+    }
+    for (id, c) in &s.cases {
+        for (reason, count) in &c.reasons {
+            writeln!(text, "\n{id} · {reason} × {count}").unwrap();
+        }
+    }
+    text.push_str("\nSamples cover completed recovery probes only. See [trial evidence](trials.jsonl) for startup, fault exposure, restart and shutdown.\n");
+    text
+}
+fn experiments(cmd: ExperimentCmd, file: Option<PathBuf>, json: bool) -> Result<()> {
+    use berth::experiment::{compare, plan, report, run};
+    let summary = match cmd {
+        ExperimentCmd::Plan { file_path } => {
+            let w = plan(&file_path, file.as_deref())?;
+            let p = w.plan();
+            let fingerprint = p.fingerprint()?;
+            if json {
+                let mut value = serde_json::to_value(p)?;
+                value["fingerprint"] = fingerprint.into();
+                println!("{value}");
+            } else {
+                println!(
+                    "{} · {} cases · {} trials · seed {}\n{}\nTools {} · no external helpers\nSequential · {}s per trial · {}s scheduling budget · {}s probe deadline · ceiling {}\n{}\nAssertions {}",
+                    p.name,
+                    p.case_count,
+                    p.order.len(),
+                    p.seed,
+                    p.metric,
+                    p.tools.join(", "),
+                    p.limits.trial_seconds,
+                    p.scheduling_budget_seconds,
+                    p.step_timeout_seconds,
+                    p.limits
+                        .max_recovery_ms
+                        .map_or("none".into(), |n| format!("{n}ms")),
+                    p.output_policy,
+                    p.assertions.join(", ")
+                );
+                for slot in &p.order {
+                    let c = &p.cases[slot.case];
+                    println!(
+                        "{}  {} peers  {:?} vs {:?}  hold {}ms  restart node-{}",
+                        slot.id, c.nodes, c.group, c.complement, c.hold_ms, c.restart
+                    );
+                }
+                println!(
+                    "Require ≥ {} drops and ≥ {} dequeued packets",
+                    p.min_drops, p.min_packets
+                );
+                println!("Plan digest {fingerprint}");
+            }
+            return Ok(());
+        }
+        ExperimentCmd::Run {
+            file_path,
+            output,
+            expect_plan,
+        } => {
+            let w = plan(&file_path, file.as_deref())?;
+            if let Some(expected) = expect_plan {
+                ensure!(
+                    expected == w.plan().fingerprint()?,
+                    "plan changed. Review the new plan"
+                );
+            }
+            let cancel = cancellation()?;
+            let s = run(w, &output, &cancel)?;
+            std::fs::write(output.join("report.md"), markdown(&s))?;
+            s
+        }
+        ExperimentCmd::Report { directory } => {
+            ensure!(
+                file.is_none(),
+                "report reads run evidence only. Omit --file"
+            );
+            report(&directory)?
+        }
+        ExperimentCmd::Compare {
+            baseline,
+            candidate,
+        } => {
+            ensure!(
+                file.is_none(),
+                "compare reads run evidence only. Omit --file"
+            );
+            let diff = compare(&report(&baseline)?, &report(&candidate)?);
+            if json {
+                println!("{diff}");
+            } else {
+                for row in diff["cases"].as_array().unwrap() {
+                    println!(
+                        "{}  {}  median Δ {} ms",
+                        row["case"].as_str().unwrap(),
+                        row["status"].as_str().unwrap(),
+                        row["delta_ms"]
+                    );
+                }
+                for (k, v) in diff["baseline"].as_object().unwrap() {
+                    let next = &diff["candidate"][k];
+                    if v != next {
+                        println!("{k}  {v} → {next}");
+                    }
+                }
+            }
+            ensure!(
+                diff["passed"] == true,
+                "experiment comparison requires attention"
+            );
+            return Ok(());
+        }
+    };
+    if json {
+        println!("{}", serde_json::to_string(&summary)?);
+    } else {
+        print!("{}", markdown(&summary));
+    }
+    ensure!(summary.passed, "experiment incomplete or failed");
+    Ok(())
+}
+
+#[derive(Subcommand)]
 enum Cmd {
+    /// Plan, run and compare disposable recovery experiments
+    Experiment {
+        #[command(subcommand)]
+        action: ExperimentCmd,
+    },
     /// Measure fresh private networks with an optional scenario
     Bench {
         /// Scenario TOML. Defaults to connectivity, restart node 2 and reconnect
@@ -400,6 +581,7 @@ fn run(cli: Cli) -> Result<()> {
     let cwd = env::current_dir()?;
     let json = cli.json;
     match cli.command {
+        Cmd::Experiment { action } => return experiments(action, cli.file, json),
         Cmd::Bench {
             scenario,
             runs,

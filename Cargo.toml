@@ -17,6 +17,7 @@ include = [
     "/examples/guestbook/preview.py", "/examples/guestbook/web/*", "/examples/guestbook/*.bin",
     "/src/apps/browser.cjs",
     "/tests/cli.rs",
+    "/tests/experiments.rs", "/docs/experiments.md",
     "/tests/scenarios.rs", "/docs/scenarios.md", "/docs/faults.md", "/examples/distributed/*.toml",
     "/tests/applications.rs",
     "/berth.schema.json",

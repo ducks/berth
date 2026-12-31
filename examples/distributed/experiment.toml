@@ -1,0 +1,17 @@
+schema_version = 1
+
+[experiment]
+name = "recovery"
+scenario = "recovery.toml"
+repetitions = 2
+seed = 42
+
+[matrix]
+nodes = [5]
+partition_duration = ["500ms", "2s"]
+
+[limits]
+max_trials = 4
+parallelism = 1
+trial_seconds = 180
+max_recovery_ms = 30000

@@ -92,6 +92,8 @@ make test-raven</code></pre>
     <p>Open another terminal in the same project. Run <code>berth top</code> for the live view or <code>berth top --once --json</code> for a single snapshot.</p>
     <p>Press 2 for peers, 3 for applications or 4 for events. Enter shows details. A reader check belongs to the displayed revision. It cannot tell you whether a page is working now. Press q to leave the network running.</p>
   <p>Run one private scenario with pinned Freenet tools and collect sanitized JSON and JUnit reports. <a href="{{repo}}/blob/main/docs/ci.md">Downstream CI guide {{external}}</a></p>
+  <h3 id="experiments">Recovery experiments · Milestone 7 checkout</h3>
+    <p>In <code>examples/distributed</code>, use the checkout CLI to run <code>berth experiment plan experiment.toml</code> to inspect four trials before starting peers. Use <code>experiment run</code> with a new output directory, then <code>experiment report</code> or <code>experiment compare</code> offline. <a href="{{repo}}/blob/main/docs/experiments.md">Experiment guide {{external}}</a></p>
   <h3 id="starters">Start and measure a project · 20261227.0.0</h3>
     <p>Run <code>berth templates</code> to list the four offline starters. Try <code>berth new lab --template network</code>, then run <code>berth bench</code> in <code>lab</code> to measure fresh networks. See the <a href="{{repo}}/blob/v20261227.0.0/docs/templates.md">template guide {{external}}</a>.</p>
     <p>Use <code>berth compat</code> to check the installed Freenet and fdev pair on three and five peers. The <a href="{{repo}}/blob/v20261227.0.0/docs/benchmarks.md">benchmark guide {{external}}</a> covers scenarios, budgets and baseline comparisons.</p>

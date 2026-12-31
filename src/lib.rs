@@ -2,6 +2,7 @@ pub mod access;
 pub mod apps;
 pub mod bench;
 pub mod config;
+pub mod experiment;
 pub mod fault;
 pub mod freenet;
 pub mod graph;
