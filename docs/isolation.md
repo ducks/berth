@@ -28,6 +28,10 @@ route, a UDP sentinel, clean node environments and unchanged fake user files.
 They verify a contract operation only in the test lab. There is no packet
 capture or ongoing audit of a host administrator's changes.
 
+## Two-host exception
+
+[Berth Lighthouse](lighthouse.md) creates an independent isolated loopback namespace on each trusted host. Only assigned UDP peer ports communicate through an explicit SSH relay. No API, management route, TCP forward or local project volume is shared. Use disposable trusted accounts and synthetic data.
+
 ## Explicit access
 
 **Ports in ps and inspect belong to the project namespace. Host browsers

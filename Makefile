@@ -60,7 +60,7 @@ datever: ## Advance the Cargo version to the next daily DateVer release (UTC)
 	$(CARGO) metadata --format-version 1 --offline > /dev/null
 datever-check: ## Check the current release date and Cargo version format
 	python3 scripts/datever.py
-ci: test-ci-portable datever-check fmt-check lint check build test docs schema-check ## Run standard CI
+ci: test-lighthouse-portable test-ci-portable datever-check fmt-check lint check build test docs schema-check ## Run standard CI
 dist: release ## Package CLI and checksum
 	mkdir -p dist
 	tar -czf dist/berth-x86_64-linux.tar.gz LICENSE -C target/release berth
@@ -134,3 +134,12 @@ test-ci-portable: ## Check CI redaction, pinning and ownership offline
 	python3 -I tests/ci_portable.py
 test-consumer: release fixture ## Exercise the downstream CI entry point on real peers
 	timeout -k 60s 600s python3 -I tests/integration/consumer.py
+
+.PHONY: test-lighthouse-portable lighthouse-fixture test-lighthouse
+test-lighthouse-portable: ## Validate placement and simulated diagnostics without SSH
+	python3 -I tests/lighthouse_portable.py
+lighthouse-fixture: ## Build the synthetic Placeville bulletin contract
+	$(CARGO) build --locked --release --manifest-path examples/guestbook/contract/Cargo.toml --target wasm32-unknown-unknown
+test-lighthouse: release lighthouse-fixture ## Run two disposable NixOS guests over SSH (KVM)
+	driver=$$($(NIX) build --no-link --print-out-paths .\#lighthouse-driver) && \
+	python3 -I tests/integration/lighthouse_driver.py "$$driver" target/release/berth

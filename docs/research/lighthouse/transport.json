@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "protocol": 1,
+  "scenario": "placeville/flood-1",
+  "placement": {
+    "1": "east",
+    "2": "east",
+    "4": "east",
+    "3": "west"
+  },
+  "timeout_seconds": 150,
+  "delay_ms": 0,
+  "partition_ms": 0,
+  "runtime": {
+    "freenet": "09d0cd66692a5fb5cfcd09938892cc563fb027594bfba570b1538b5a4e365a51",
+    "fdev": "d26a74a3e2b9134deb66e37de559be9fe84a2f8f857f5ce412c7c7be90706dbc"
+  },
+  "berth": "20261227.0.0",
+  "wasm_sha256": "0821dbd5cb49305e0ea5cb6c46277885d7d6211d50a68e8a5881e201474ef493",
+  "events": [
+    {
+      "seq": 1,
+      "elapsed_ms": 0,
+      "phase": "preflight",
+      "host": "east"
+    },
+    {
+      "seq": 2,
+      "elapsed_ms": 1746,
+      "phase": "preflight",
+      "host": "west"
+    },
+    {
+      "seq": 3,
+      "elapsed_ms": 3445,
+      "phase": "isolation",
+      "host": "east"
+    },
+    {
+      "seq": 4,
+      "elapsed_ms": 5036,
+      "phase": "isolation",
+      "host": "west"
+    },
+    {
+      "seq": 5,
+      "elapsed_ms": 8035,
+      "phase": "cleanup",
+      "hosts": {
+        "east": "absent",
+        "west": "absent"
+      }
+    }
+  ],
+  "datagrams": 0,
+  "dropped": 0,
+  "ready": false,
+  "passed": false,
+  "phase": "cleanup",
+  "failure_phase": "isolation",
+  "failure": "worker disconnected",
+  "cleanup": {
+    "east": "absent",
+    "west": "absent"
+  },
+  "duration_ms": 8035
+}

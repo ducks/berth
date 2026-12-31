@@ -33,13 +33,15 @@
         '';
         nativeBuildInputs = [ pkgs.makeWrapper ];
         postInstall = ''
-          wrapProgram $out/bin/berth --prefix PATH : ${pkgs.lib.makeBinPath runtime}
+          wrapProgram $out/bin/berth --prefix PATH : ${pkgs.lib.makeBinPath runtime} \
+            --suffix PATH : ${pkgs.lib.makeBinPath [ pkgs.python3 pkgs.openssh ]}
         '';
         meta.mainProgram = "berth";
       };
     in {
       packages.${system} = {
         default = berth;
+        lighthouse-driver = import ./nix/lighthouse.nix { inherit pkgs runtime; };
         nixos-test = import ./nix/compatibility.nix { inherit pkgs berth; };
       };
       checks.${system}.default = berth;

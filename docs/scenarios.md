@@ -115,6 +115,8 @@ is stopped with berth ps there before removing that directory.
 
 For pinned runtime checks, bounded jobs and sanitized artifacts see [downstream CI](ci.md).
 
+For the separate fixed two-host Placeville scenario see [Lighthouse](lighthouse.md).
+
 ## Save a run
 
 Add --bundle NEW_DIRECTORY to retain the inputs, report and stopped

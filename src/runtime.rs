@@ -1,4 +1,5 @@
 //! PID 1 keeps exclusive ownership of all Child handles. No client signals stored PIDs.
+pub mod lighthouse;
 use crate::access::Forward;
 use crate::preview;
 use crate::{
