@@ -1,5 +1,7 @@
 # Lighthouse · One private scenario on two Linux hosts
 
+See [the Lighthouse suite](lighthouse-suite.md) for the five-project website experiment and measured results.
+
 Run the synthetic Placeville bridge bulletin against two machines you own.
 This opt-in command has one fixed four-peer protocol. Existing berth.toml,
 local scenarios and local persistent volumes are independent. See the

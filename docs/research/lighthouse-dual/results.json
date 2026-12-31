@@ -1,0 +1,195 @@
+[
+  {
+    "run": "d901ea4e227bec366c03b47f",
+    "case": "dual-a",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1792,
+      "warm1": 419,
+      "cold1": 3722
+    },
+    "total_ms": 12690
+  },
+  {
+    "run": "ab98e7bc7bc0c4d71918b033",
+    "case": "dual-a",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1647,
+      "warm1": 401,
+      "cold1": 3569
+    },
+    "total_ms": 12108
+  },
+  {
+    "run": "ac81458e0b071d5cda0c63e3",
+    "case": "dual-a",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 2039,
+      "warm1": 432,
+      "cold1": 3560
+    },
+    "total_ms": 12681
+  },
+  {
+    "run": "69b69f6859dd741a5da15863",
+    "case": "dual-a",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 3355,
+      "warm1": 386,
+      "cold1": 4146
+    },
+    "total_ms": 16264
+  },
+  {
+    "run": "1189a64f99f8d94417630c4c",
+    "case": "dual-b",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1796,
+      "warm1": 401,
+      "publish2": 516,
+      "warm2": 267,
+      "cold2": 35230
+    },
+    "total_ms": 45990
+  },
+  {
+    "run": "39e95129cc22e1b0a5379df5",
+    "case": "dual-b",
+    "products": {
+      "berth": "blocked",
+      "yhteys": "blocked",
+      "majakka": "fail",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [
+      "discover"
+    ],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1818,
+      "warm1": 416,
+      "publish2": 482,
+      "warm2": 225
+    },
+    "total_ms": 42089
+  },
+  {
+    "run": "7e7de9da661c581ec3cc3bc1",
+    "case": "dual-b",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 2005,
+      "warm1": 412,
+      "publish2": 494,
+      "warm2": 307,
+      "cold2": 3503
+    },
+    "total_ms": 13826
+  },
+  {
+    "run": "4ab90235305cf3211ec7784e",
+    "case": "dual-b",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 3284,
+      "warm1": 477,
+      "publish2": 746,
+      "warm2": 424,
+      "cold2": 3943
+    },
+    "total_ms": 17693
+  }
+]

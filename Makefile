@@ -60,7 +60,7 @@ datever: ## Advance the Cargo version to the next daily DateVer release (UTC)
 	$(CARGO) metadata --format-version 1 --offline > /dev/null
 datever-check: ## Check the current release date and Cargo version format
 	python3 scripts/datever.py
-ci: test-lighthouse-portable test-ci-portable test-duck-portable datever-check fmt-check lint check build test docs schema-check ## Run standard CI
+ci: lighthouse-suite-offline test-lighthouse-portable test-ci-portable test-duck-portable datever-check fmt-check lint check build test docs schema-check ## Run standard CI
 dist: release ## Package CLI and checksum
 	mkdir -p dist
 	tar -czf dist/berth-x86_64-linux.tar.gz LICENSE -C target/release berth
@@ -158,3 +158,26 @@ lighthouse-fixture: ## Build the synthetic Placeville bulletin contract
 test-lighthouse: release lighthouse-fixture ## Run two disposable NixOS guests over SSH (KVM)
 	driver=$$($(NIX) build --no-link --print-out-paths .\#lighthouse-driver) && \
 	python3 -I tests/integration/lighthouse_driver.py "$$driver" target/release/berth
+
+SUITE := python3 -I experiments/lighthouse/suite.py
+.PHONY: lighthouse-suite-preflight lighthouse-suite-compare lighthouse-suite-offline lighthouse-suite-local lighthouse-suite-guests lighthouse-suite-physical lighthouse-suite-report lighthouse-suite-down
+lighthouse-suite-preflight: ## Inspect local Lighthouse dependencies and optional stages
+	$(SUITE) preflight
+lighthouse-suite-compare: ## Inventory the five read-only Placeville fixture sets
+	@python3 -I experiments/lighthouse/compare.py
+lighthouse-suite-offline: ## Check receipt validation without siblings, sockets or KVM
+	python3 -I experiments/lighthouse/test_suite.py
+lighthouse-suite-local: ## Run a private trial (CASE=loss TRIALS=1 RUN_DIR=new-directory)
+	$(SUITE) local
+lighthouse-suite-guests: ## Run all five tools in a disposable KVM guest pair
+	driver=$$($(NIX) build --no-link --print-out-paths .\#lighthouse-suite-driver) && \
+	SUITE_DRIVER="$$driver" $(SUITE) guests
+lighthouse-suite-physical: ## Explain the blocked physical suite without contacting hosts
+	$(SUITE) physical
+lighthouse-suite-report: ## Validate and summarize RUN_DIR offline
+	$(SUITE) report
+lighthouse-suite-down: ## Reconcile an interrupted local suite in RUN_DIR
+	$(SUITE) down
+.PHONY: lighthouse-suite-cancel
+lighthouse-suite-cancel: ## Cancel an owned child alongside another trial (new RUN_DIR)
+	python3 -I experiments/lighthouse/cancel.py

@@ -1,0 +1,656 @@
+[
+  {
+    "run": "3ead1c1fcfb845d52ccaed50",
+    "case": "chat",
+    "products": {
+      "berth": "pass",
+      "yhteys": "blocked",
+      "majakka": "fail",
+      "tributary": "blocked",
+      "everyware": "skipped"
+    },
+    "failures": [
+      "announce"
+    ],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1457,
+      "warm1": 405,
+      "chat1": 62403,
+      "survivor1": 238,
+      "cold1": 3741,
+      "publish2": 897,
+      "warm2": 598
+    },
+    "total_ms": 111923
+  },
+  {
+    "run": "8949e98db0a2aa8568d136f8",
+    "case": "loss",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": true,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1476,
+      "warm1": 369,
+      "survivor1": 211,
+      "cold1": 3819,
+      "publish2": 562,
+      "warm2": 261,
+      "survivor2": 263,
+      "cold2": 3577
+    },
+    "total_ms": 22465
+  },
+  {
+    "run": "683350b13ff4cd13b58a260d",
+    "case": "partition",
+    "products": {
+      "berth": "pass",
+      "yhteys": "fail",
+      "majakka": "blocked",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [
+      "publish"
+    ],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1532,
+      "warm1": 457,
+      "survivor1": 282,
+      "cold1": 3921
+    },
+    "total_ms": 45956
+  },
+  {
+    "run": "879b44e4c58e77f84453d0a7",
+    "case": "partition",
+    "products": {
+      "berth": "pass",
+      "yhteys": "fail",
+      "majakka": "blocked",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [
+      "publish"
+    ],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1493,
+      "warm1": 425,
+      "survivor1": 213,
+      "cold1": 3632
+    },
+    "total_ms": 47696
+  },
+  {
+    "run": "b6a10dd89bd8501cf5db7fef",
+    "case": "directory",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1489,
+      "warm1": 487,
+      "cold1": 3569
+    },
+    "total_ms": 10028
+  },
+  {
+    "run": "fd773fdc16c2fc69d6ea5539",
+    "case": "early",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 243,
+      "survivor1": 474
+    },
+    "total_ms": 5611
+  },
+  {
+    "run": "2c1d31e71cff5ede20db1be3",
+    "case": "empty",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1615,
+      "warm1": 378,
+      "survivor1": 263
+    },
+    "total_ms": 9610
+  },
+  {
+    "run": "89727bb049406d832da568c3",
+    "case": "loss",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": true,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1455,
+      "warm1": 450,
+      "survivor1": 244,
+      "cold1": 3899,
+      "publish2": 440,
+      "warm2": 262,
+      "survivor2": 216,
+      "cold2": 3510
+    },
+    "total_ms": 20314
+  },
+  {
+    "run": "88de1c7e1d6011d2137703f8",
+    "case": "chat",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "pass",
+      "everyware": "pass"
+    },
+    "failures": [],
+    "core": true,
+    "suite": true,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1664,
+      "warm1": 222,
+      "chat1": 64115,
+      "survivor1": 510,
+      "cold1": 4515,
+      "connect1": 2970,
+      "publish2": 656,
+      "warm2": 560,
+      "chat2": 41248,
+      "survivor2": 246,
+      "cold2": 3632,
+      "connect2": 1939
+    },
+    "total_ms": 136413
+  },
+  {
+    "run": "fe839a9faf93722aaaef665e",
+    "case": "chat",
+    "products": {
+      "berth": "pass",
+      "yhteys": "fail",
+      "majakka": "blocked",
+      "tributary": "blocked",
+      "everyware": "blocked"
+    },
+    "failures": [
+      "publish"
+    ],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1819,
+      "warm1": 424,
+      "chat1": 63384,
+      "survivor1": 202,
+      "cold1": 3668,
+      "connect1": 2264
+    },
+    "total_ms": 114280
+  },
+  {
+    "run": "d7e23adab929de224cf12bcc",
+    "case": "chat",
+    "products": {
+      "berth": "pass",
+      "yhteys": "blocked",
+      "majakka": "fail",
+      "tributary": "blocked",
+      "everyware": "blocked"
+    },
+    "failures": [
+      "discover"
+    ],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 2043,
+      "warm1": 410,
+      "chat1": 63555,
+      "survivor1": 487,
+      "cold1": 4251,
+      "connect1": 3150,
+      "publish2": 685,
+      "warm2": 513
+    },
+    "total_ms": 87551
+  },
+  {
+    "run": "3f8e84ae8978e0c6e298daae",
+    "case": "chat",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "pass",
+      "everyware": "pass"
+    },
+    "failures": [],
+    "core": true,
+    "suite": true,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1702,
+      "warm1": 350,
+      "chat1": 63305,
+      "survivor1": 213,
+      "cold1": 3892,
+      "connect1": 1324,
+      "publish2": 553,
+      "warm2": 245,
+      "chat2": 45958,
+      "survivor2": 204,
+      "cold2": 3682,
+      "connect2": 1327
+    },
+    "total_ms": 136520
+  },
+  {
+    "run": "0742a641982fdc42454a21ec",
+    "case": "loss",
+    "products": {
+      "berth": "pass",
+      "yhteys": "fail",
+      "majakka": "blocked",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [
+      "publish"
+    ],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {},
+    "total_ms": 5304
+  },
+  {
+    "run": "c60fddd9f432286fff76656b",
+    "case": "loss",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": true,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1468,
+      "warm1": 415,
+      "survivor1": 246,
+      "cold1": 3766,
+      "publish2": 496,
+      "warm2": 349,
+      "survivor2": 216,
+      "cold2": 3691
+    },
+    "total_ms": 22319
+  },
+  {
+    "run": "d0b12293f8d18d94a8c7c1f3",
+    "case": "loss",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": true,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1466,
+      "warm1": 444,
+      "survivor1": 196,
+      "cold1": 3872,
+      "publish2": 574,
+      "warm2": 287,
+      "survivor2": 258,
+      "cold2": 3745
+    },
+    "total_ms": 21914
+  },
+  {
+    "run": "592afc95913df11ecb92870d",
+    "case": "loss",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": true,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1467,
+      "warm1": 452,
+      "survivor1": 269,
+      "cold1": 3949,
+      "publish2": 581,
+      "warm2": 285,
+      "survivor2": 251,
+      "cold2": 3636
+    },
+    "total_ms": 22996
+  },
+  {
+    "run": "a2ac5f9833626188ba270e00",
+    "case": "loss",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": true,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1735,
+      "warm1": 483,
+      "survivor1": 224,
+      "cold1": 3735,
+      "publish2": 576,
+      "warm2": 287,
+      "survivor2": 191,
+      "cold2": 3594
+    },
+    "total_ms": 22927
+  },
+  {
+    "run": "05c3c1d785c4e2ef7bb1cc59",
+    "case": "loss",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": true,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1410,
+      "warm1": 486,
+      "survivor1": 272,
+      "cold1": 3844,
+      "publish2": 543,
+      "warm2": 303,
+      "survivor2": 236,
+      "cold2": 3517
+    },
+    "total_ms": 22715
+  },
+  {
+    "run": "1bad427a9fab5146b4b13c4c",
+    "case": "baseline",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1526,
+      "warm1": 494,
+      "cold1": 3651,
+      "publish2": 550,
+      "warm2": 344,
+      "cold2": 3535
+    },
+    "total_ms": 15630
+  },
+  {
+    "run": "ce26ce85ed3fc484fe8fa8fa",
+    "case": "loss",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": true,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 2014,
+      "warm1": 451,
+      "survivor1": 208,
+      "cold1": 3632,
+      "publish2": 468,
+      "warm2": 278,
+      "survivor2": 238,
+      "cold2": 3500
+    },
+    "total_ms": 22957
+  },
+  {
+    "run": "ce6412893285131e00693e19",
+    "case": "partition",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": true,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1517,
+      "warm1": 404,
+      "survivor1": 211,
+      "cold1": 3609,
+      "publish2": 2467,
+      "warm2": 267,
+      "survivor2": 252,
+      "cold2": 3717
+    },
+    "total_ms": 21264
+  },
+  {
+    "run": "32a5487691ff356038614ea9",
+    "case": "restart",
+    "products": {
+      "berth": "pass",
+      "yhteys": "blocked",
+      "majakka": "fail",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [
+      "announce"
+    ],
+    "core": false,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1429,
+      "warm1": 481,
+      "survivor1": 256,
+      "cold1": 3956,
+      "publish2": 439,
+      "warm2": 265
+    },
+    "total_ms": 51712
+  },
+  {
+    "run": "930758e2bafbf8783d445e0d",
+    "case": "restart",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": true,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1563,
+      "warm1": 512,
+      "survivor1": 219,
+      "cold1": 3835,
+      "publish2": 571,
+      "warm2": 347,
+      "survivor2": 213,
+      "cold2": 3664
+    },
+    "total_ms": 28594
+  },
+  {
+    "run": "2dd7f48e81e12342a4c00d3f",
+    "case": "loss",
+    "products": {
+      "berth": "pass",
+      "yhteys": "pass",
+      "majakka": "pass",
+      "tributary": "skipped",
+      "everyware": "skipped"
+    },
+    "failures": [],
+    "core": true,
+    "suite": false,
+    "physical": false,
+    "retention": false,
+    "clean": true,
+    "timings_ms": {
+      "publish1": 1509,
+      "warm1": 450,
+      "survivor1": 165,
+      "cold1": 3702,
+      "publish2": 550,
+      "warm2": 274,
+      "survivor2": 219,
+      "cold2": 3577
+    },
+    "total_ms": 22066
+  }
+]
