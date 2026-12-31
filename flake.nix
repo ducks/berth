@@ -42,11 +42,17 @@
       packages.${system} = {
         default = berth;
         lighthouse-driver = import ./nix/lighthouse.nix { inherit pkgs runtime; };
+        lighthouse-suite-driver = import ./nix/lighthouse.nix { inherit pkgs runtime; suite = true; };
         nixos-test = import ./nix/compatibility.nix { inherit pkgs berth; };
       };
       checks.${system}.default = berth;
       # Keep browser dependencies out of the ordinary CLI and default shell.
       devShells.${system} = {
+        lighthouse = pkgs.mkShell {
+          packages = runtime ++ (with pkgs; [
+            gnumake git bubblewrap (python3.withPackages (ps: [ ps.cryptography ]))
+          ]);
+        };
         guestbook = pkgs.mkShell {
           packages = [ berth ] ++ runtime ++ (with pkgs; [
             rustc cargo gnumake python3 nodejs xdg-utils nushell git b3sum xxd

@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "run": "0742a641982fdc42454a21ec",
+  "case": "loss",
+  "tools": {
+    "berth": {
+      "commit": "4ff789b20904cbc333111e2a8830ef6640955d79",
+      "dirty": true,
+      "version": "20261227.0.0",
+      "binary": "b8a25366ff8eb01bbc449949ef1080c0f4f8bcbc59b583b31875b99cfff0106d"
+    },
+    "yhteys": {
+      "commit": "a9426ffa2dda45ab9955d4e76de29105a87d4c1d",
+      "dirty": false,
+      "version": "20261227.0.0",
+      "binary": "90ff093d8b56c68c8a816f170b3d067ec009beee6560ce9df3888cc61106fbf8"
+    },
+    "majakka": {
+      "commit": "656500bb466fb5c6604c68aca0f1d76b66528d24",
+      "dirty": false,
+      "version": "20261229.0.0",
+      "binary": "41bb6e066cd173dd336ae793cd7948c2321a0423312c0a1044a88a1588181bf6"
+    },
+    "tributary": {
+      "commit": "c2a00b33e6bd9defa8e58d9c56adfa86c81b69f9",
+      "dirty": false,
+      "version": "20261229.0.0",
+      "binary": "ed88226319850277ef04d26e1e198f37012471c91a70bc9b85f84877ae629a90"
+    },
+    "everyware": {
+      "commit": "2ba898b076bdc1621c59715343a964996558cf48",
+      "dirty": false,
+      "version": "20261229.1",
+      "binary": "6b9b4b05ad52827d29a8bff3438743e31d73ec0f4ca55b8064da5e8e25fddc09"
+    }
+  },
+  "mode": "local",
+  "trial": 1,
+  "logical": "placeville/flood-1",
+  "directory": "moist/news",
+  "runtime": {
+    "freenet": "1.0.0",
+    "fdev": "0.3.344",
+    "river": null
+  },
+  "topology": {
+    "W/R": 1,
+    "P": 2,
+    "D": 3,
+    "other": 4,
+    "C": [
+      5,
+      6
+    ],
+    "T": [],
+    "E": null
+  }
+}

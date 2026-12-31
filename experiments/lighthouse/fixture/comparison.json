@@ -1,0 +1,224 @@
+[
+  {
+    "revision": "A",
+    "berth": {
+      "domain": "guestbook JSON",
+      "id": "b1927f5e07d15f73e81a7f4f715c06cf",
+      "sha256": "dd0be89496da0da02417c587cbcbaacb9e22e205c65f6e3fca5c9751bfff5e1e",
+      "length": 127,
+      "lf": 0,
+      "cr": 0,
+      "final_lf": false,
+      "title": null
+    },
+    "majakka": {
+      "path": "/news/flood-1.html",
+      "contract": "11111111111111111111111111111112",
+      "directory": "11111111111111111111111111111114",
+      "wrapper": {
+        "sha256": "cdea5ab8e3cdf2c73c15d96f270323f5c306580494924060720e8a92044e752d",
+        "length": 845,
+        "lf": 28,
+        "cr": 0,
+        "final_lf": true,
+        "title": null
+      },
+      "signed_snapshot": {
+        "sha256": "54a9153d945752fc5c31d3712e284d24af75cd4dac440e062d6330c6d79ad6a5",
+        "length": 443,
+        "lf": 0,
+        "cr": 0,
+        "final_lf": false,
+        "title": null
+      },
+      "sha256": "53f0e88e811caae8f810c19da1d7f44ad67fc317019e588105e38a11bb4571c4",
+      "length": 209,
+      "lf": 5,
+      "cr": 0,
+      "final_lf": true,
+      "title": "Placeville flood bulletin"
+    },
+    "tributary": {
+      "path": "/news/flood-1.html",
+      "contract": "11111111111111111111111111111112",
+      "directory": "11111111111111111111111111111114",
+      "wrapper": {
+        "sha256": "ce4f46410919e0a3db45e43dc1e2b1d21f67692133b44683e8b3a30eb833dd9b",
+        "length": 1095,
+        "lf": 36,
+        "cr": 0,
+        "final_lf": true,
+        "title": null
+      },
+      "signed_snapshot": {
+        "sha256": "54a9153d945752fc5c31d3712e284d24af75cd4dac440e062d6330c6d79ad6a5",
+        "length": 443,
+        "lf": 0,
+        "cr": 0,
+        "final_lf": false,
+        "title": null
+      },
+      "sha256": "53f0e88e811caae8f810c19da1d7f44ad67fc317019e588105e38a11bb4571c4",
+      "length": 209,
+      "lf": 5,
+      "cr": 0,
+      "final_lf": true,
+      "title": "Placeville flood bulletin"
+    },
+    "everyware": {
+      "path": "/news/flood-1.html",
+      "sha256": "6d2c321c123216baad1600439595864cb696b30ff9d7a9c3acecf8dec7a2a6b5",
+      "length": 145,
+      "lf": 3,
+      "cr": 0,
+      "final_lf": true,
+      "title": "Placeville flood bulletin"
+    },
+    "yhteys": {
+      "path": "news/flood.html",
+      "contract": "HVyNZKuYUcEjqAhuxwA37tkAW1RxUmQQxE6pRmTyybTi",
+      "content": "96f6236110db66a7587b27e233ce897a400a08564159659499b3d18fab1371ca",
+      "inventory": {
+        "sha256": "3842a2f84f09719a7cc9eb691c2658f79b0631cd6411f8f7e6ff17a4f1b9c4a4",
+        "length": 723,
+        "lf": 0,
+        "cr": 0,
+        "final_lf": false,
+        "title": null
+      },
+      "manifest": {
+        "sha256": "eee52bad3830a6fa247996606b3a73328c5ae6574a60c36cc962b405171debbe",
+        "length": 649,
+        "lf": 0,
+        "cr": 0,
+        "final_lf": false,
+        "title": null
+      },
+      "wrapper": {
+        "sha256": "70ee6cc992f2161310985566df7d7b27af6d87dc4eb7d9ad1017dabc76b34cf4",
+        "length": 1139,
+        "lf": 33,
+        "cr": 0,
+        "final_lf": true,
+        "title": null
+      },
+      "sha256": "abc0c2fb4bb0b08f3dbed8286174ec2dbe500628a94499a4236cd155dc6061a9",
+      "length": 227,
+      "lf": 1,
+      "cr": 0,
+      "final_lf": true,
+      "title": "Flood bulletin · bridge closed"
+    }
+  },
+  {
+    "revision": "B",
+    "berth": {
+      "domain": "guestbook JSON",
+      "id": "b1927f5e07d15f73e81a7f4f715c06cf",
+      "sha256": "ce5f24068eb428b16542d60909247b29bf85c0e47c68ed79533781553490b039",
+      "length": 128,
+      "lf": 0,
+      "cr": 0,
+      "final_lf": false,
+      "title": null
+    },
+    "majakka": {
+      "path": "/news/flood-1.html",
+      "contract": "11111111111111111111111111111113",
+      "directory": "11111111111111111111111111111114",
+      "wrapper": {
+        "sha256": "cdea5ab8e3cdf2c73c15d96f270323f5c306580494924060720e8a92044e752d",
+        "length": 845,
+        "lf": 28,
+        "cr": 0,
+        "final_lf": true,
+        "title": null
+      },
+      "signed_snapshot": {
+        "sha256": "be27a285f82d4e529d448523443f928099f217989c273a0d44d653017280d4a5",
+        "length": 443,
+        "lf": 0,
+        "cr": 0,
+        "final_lf": false,
+        "title": null
+      },
+      "sha256": "84e8be840810a932491d26e0c0b344d5ab89676d72f8c818f3b47e336ca5a81d",
+      "length": 196,
+      "lf": 5,
+      "cr": 0,
+      "final_lf": true,
+      "title": "Placeville flood bulletin"
+    },
+    "tributary": {
+      "path": "/news/flood-1.html",
+      "contract": "11111111111111111111111111111113",
+      "directory": "11111111111111111111111111111114",
+      "wrapper": {
+        "sha256": "ce4f46410919e0a3db45e43dc1e2b1d21f67692133b44683e8b3a30eb833dd9b",
+        "length": 1095,
+        "lf": 36,
+        "cr": 0,
+        "final_lf": true,
+        "title": null
+      },
+      "signed_snapshot": {
+        "sha256": "be27a285f82d4e529d448523443f928099f217989c273a0d44d653017280d4a5",
+        "length": 443,
+        "lf": 0,
+        "cr": 0,
+        "final_lf": false,
+        "title": null
+      },
+      "sha256": "84e8be840810a932491d26e0c0b344d5ab89676d72f8c818f3b47e336ca5a81d",
+      "length": 196,
+      "lf": 5,
+      "cr": 0,
+      "final_lf": true,
+      "title": "Placeville flood bulletin"
+    },
+    "everyware": {
+      "path": "/news/flood-1.html",
+      "sha256": "d951a2922d9331254357e34c34ac0a7801e073b311fb925f0e8505dc724ee78c",
+      "length": 147,
+      "lf": 3,
+      "cr": 0,
+      "final_lf": true,
+      "title": "Placeville flood bulletin"
+    },
+    "yhteys": {
+      "path": "news/flood.html",
+      "contract": "HVyNZKuYUcEjqAhuxwA37tkAW1RxUmQQxE6pRmTyybTi",
+      "content": "42996f294033e3f8bd09e2f8c27ab5f2a56ecddd68921541e06cc1a6ea44f052",
+      "inventory": {
+        "sha256": "ddf89b77357f33ac24f16321401df68cb5d2edcf771eef9a1f529e92edba74d1",
+        "length": 637,
+        "lf": 0,
+        "cr": 0,
+        "final_lf": false,
+        "title": null
+      },
+      "manifest": {
+        "sha256": "bf722aedd0ef5907250e95bbd9e4e4acef86faa7792ed138aa4aa5506d3353b2",
+        "length": 663,
+        "lf": 0,
+        "cr": 0,
+        "final_lf": false,
+        "title": null
+      },
+      "wrapper": {
+        "sha256": "c68e8d59c7ff3912dbaed0703b8ccf3f28ce925eed29bd00ee04be3f970681ba",
+        "length": 1155,
+        "lf": 33,
+        "cr": 0,
+        "final_lf": true,
+        "title": null
+      },
+      "sha256": "4b829254ec3b209676183688717b4c2f73622c74460281f8b0dab03c35727b9b",
+      "length": 211,
+      "lf": 1,
+      "cr": 0,
+      "final_lf": true,
+      "title": "Flood bulletin · bridge reopened"
+    }
+  }
+]
