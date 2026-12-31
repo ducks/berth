@@ -17,6 +17,10 @@ Five nodes by default. Commands include init, validate, config, schema,
 doctor, up, start, ps, logs, inspect, peers, topology, exec, forward,
 restart, stop, down and completions.
 
+## Milestone 7 · Checkout
+
+The [CI runner](ci.md) checks one scenario per job. Provider examples await live provider verification.
+
 ## Milestones 5–6 · 20261227.0.0
 
 Use berth templates and berth new to create a network, recovery test,

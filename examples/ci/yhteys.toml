@@ -1,0 +1,43 @@
+# Synthetic Yhteys feed revisions, one counter per independent publisher.
+schema_version = 1
+name = "yhteys-revisions"
+
+[[steps]]
+action = "put"
+node = 1
+contract = "north"
+parameters_hex = "01"
+code = "counter.wasm"
+state_hex = "01"
+
+[[steps]]
+action = "put"
+node = 2
+contract = "south"
+parameters_hex = "02"
+code = "counter.wasm"
+state_hex = "02"
+
+[[steps]]
+action = "converge"
+nodes = [3]
+contract = "north"
+expected_hex = "01"
+
+[[steps]]
+action = "converge"
+nodes = [3]
+contract = "south"
+expected_hex = "02"
+
+[[steps]]
+action = "update"
+node = 1
+contract = "north"
+state_hex = "03"
+
+[[steps]]
+action = "converge"
+nodes = [3]
+contract = "north"
+expected_hex = "03"

@@ -1,0 +1,14 @@
+propagation:
+  tags: [berth-ephemeral]
+  rules:
+    - if: '$CI_COMMIT_REF_PROTECTED == "true"'
+  timeout: 6m
+  script:
+    - cargo build --release --locked --target wasm32-unknown-unknown
+    - python3 -I /opt/berth/ci/run.py --scenario disappearance.toml --runtime /opt/berth/ci/baseline.json --output reports
+  artifacts:
+    when: always
+    expire_in: 3 days
+    paths: [reports/]
+    reports:
+      junit: reports/junit.xml

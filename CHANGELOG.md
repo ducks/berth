@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* Verify pinned Freenet tools and publish sanitized downstream scenario reports with ci/run.py and a composite action.
+
 ## 20261227.0.0 · 2026-12-27 UTC · Milestones 5 and 6
 
 * Benchmark disposable scenarios with berth bench, compare reports and enforce resource ceilings. Verify selected runtime pairs with berth compat. Add an opt-in NixOS VM smoke test.
