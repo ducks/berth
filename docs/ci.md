@@ -73,6 +73,10 @@ with a manifest. Require stopped and no live control socket. Only then
 remove that single verified scratch tree. If uncertain, quarantine the
 runner. Never use saved PIDs, wildcard deletion or a project-wide down.
 
+## Two-host jobs
+
+Run [Lighthouse](lighthouse.md) separately on trusted runners. Publish only reports/report.json and reports/junit.xml. Keep receipt.json private for recovery. The local composite action does not provision SSH hosts.
+
 ## Provider templates
 
 Use the fixture directory as repository root. Preinstall the reviewed

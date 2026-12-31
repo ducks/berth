@@ -1,5 +1,11 @@
 name: Real Freenet
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      lighthouse:
+        description: Run the two-guest Lighthouse matrix on KVM
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -44,3 +50,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
       - run: make test-nixos
+
+      - if: inputs.lighthouse
+        run: |
+          rustup target add wasm32-unknown-unknown
+          make test-lighthouse

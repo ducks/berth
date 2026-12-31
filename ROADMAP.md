@@ -67,7 +67,11 @@ needs one and it can preserve isolation and cleanup guarantees.
 
 Run a disposable downstream scenario with pinned tools and sanitized reports. See docs/ci.md.
 
+## Two-host Lighthouse (checkout)
+
+Run a fixed Placeville exercise with four peers on two Linux hosts over SSH. See docs/lighthouse.md.
+
 ## Longer term
 
-Application registries, remote development, multi-machine labs, MCP,
+Application registries, general multi-machine scheduling, MCP,
 and contributions to Freenet upstream.

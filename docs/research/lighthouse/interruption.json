@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "protocol": 1,
+  "scenario": "placeville/flood-1",
+  "placement": {
+    "1": "east",
+    "2": "east",
+    "4": "east",
+    "3": "west"
+  },
+  "timeout_seconds": 150,
+  "delay_ms": 2,
+  "partition_ms": 3500,
+  "runtime": {
+    "freenet": "09d0cd66692a5fb5cfcd09938892cc563fb027594bfba570b1538b5a4e365a51",
+    "fdev": "d26a74a3e2b9134deb66e37de559be9fe84a2f8f857f5ce412c7c7be90706dbc"
+  },
+  "berth": "20261227.0.0",
+  "wasm_sha256": "0821dbd5cb49305e0ea5cb6c46277885d7d6211d50a68e8a5881e201474ef493",
+  "events": [
+    {
+      "seq": 1,
+      "elapsed_ms": 0,
+      "phase": "preflight",
+      "host": "east"
+    },
+    {
+      "seq": 2,
+      "elapsed_ms": 849,
+      "phase": "preflight",
+      "host": "west"
+    },
+    {
+      "seq": 3,
+      "elapsed_ms": 1717,
+      "phase": "isolation",
+      "host": "east"
+    },
+    {
+      "seq": 4,
+      "elapsed_ms": 2787,
+      "phase": "isolation",
+      "host": "west"
+    },
+    {
+      "seq": 5,
+      "elapsed_ms": 3879,
+      "phase": "launch",
+      "node": 1
+    },
+    {
+      "seq": 6,
+      "elapsed_ms": 3883,
+      "phase": "readiness",
+      "nodes": [
+        1
+      ]
+    },
+    {
+      "seq": 7,
+      "elapsed_ms": 4268,
+      "phase": "gateway ready",
+      "edges": [],
+      "nodes": [
+        1
+      ]
+    },
+    {
+      "seq": 8,
+      "elapsed_ms": 4268,
+      "phase": "launch",
+      "node": 3
+    },
+    {
+      "seq": 9,
+      "elapsed_ms": 4271,
+      "phase": "readiness",
+      "nodes": [
+        1,
+        3
+      ]
+    },
+    {
+      "seq": 10,
+      "elapsed_ms": 4817,
+      "phase": "connected",
+      "edges": [
+        [
+          1,
+          3
+        ]
+      ],
+      "nodes": [
+        1,
+        3
+      ]
+    },
+    {
+      "seq": 11,
+      "elapsed_ms": 4817,
+      "phase": "launch",
+      "node": 2
+    },
+    {
+      "seq": 12,
+      "elapsed_ms": 4819,
+      "phase": "readiness",
+      "nodes": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "seq": 13,
+      "elapsed_ms": 5485,
+      "phase": "connected",
+      "edges": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "nodes": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "seq": 14,
+      "elapsed_ms": 5485,
+      "phase": "publish",
+      "node": 2
+    },
+    {
+      "seq": 15,
+      "elapsed_ms": 6495,
+      "phase": "retrieve",
+      "node": 3,
+      "revision": "A"
+    },
+    {
+      "seq": 16,
+      "elapsed_ms": 6561,
+      "phase": "verified",
+      "node": 3,
+      "revision": "A",
+      "sha256": "dd0be89496da0da02417c587cbcbaacb9e22e205c65f6e3fca5c9751bfff5e1e"
+    },
+    {
+      "seq": 17,
+      "elapsed_ms": 6561,
+      "phase": "update",
+      "node": 2
+    },
+    {
+      "seq": 18,
+      "elapsed_ms": 6630,
+      "phase": "retrieve",
+      "node": 3,
+      "revision": "B"
+    },
+    {
+      "seq": 19,
+      "elapsed_ms": 6691,
+      "phase": "verified",
+      "node": 3,
+      "revision": "B",
+      "sha256": "ce5f24068eb428b16542d60909247b29bf85c0e47c68ed79533781553490b039"
+    },
+    {
+      "seq": 20,
+      "elapsed_ms": 6691,
+      "phase": "publisher stop",
+      "node": 2
+    },
+    {
+      "seq": 21,
+      "elapsed_ms": 6696,
+      "phase": "partition"
+    },
+    {
+      "seq": 22,
+      "elapsed_ms": 10197,
+      "phase": "heal",
+      "dropped": 7
+    },
+    {
+      "seq": 23,
+      "elapsed_ms": 10197,
+      "phase": "retrieve",
+      "node": 3,
+      "revision": "B"
+    },
+    {
+      "seq": 24,
+      "elapsed_ms": 10260,
+      "phase": "verified",
+      "node": 3,
+      "revision": "B",
+      "sha256": "ce5f24068eb428b16542d60909247b29bf85c0e47c68ed79533781553490b039"
+    },
+    {
+      "seq": 25,
+      "elapsed_ms": 10260,
+      "phase": "launch",
+      "node": 4
+    },
+    {
+      "seq": 26,
+      "elapsed_ms": 10263,
+      "phase": "readiness",
+      "nodes": [
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "seq": 27,
+      "elapsed_ms": 10446,
+      "phase": "connected",
+      "edges": [
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "nodes": [
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "seq": 28,
+      "elapsed_ms": 10446,
+      "phase": "retrieve",
+      "node": 4,
+      "revision": "B"
+    },
+    {
+      "seq": 29,
+      "elapsed_ms": 11077,
+      "phase": "verified",
+      "node": 4,
+      "revision": "B",
+      "sha256": "ce5f24068eb428b16542d60909247b29bf85c0e47c68ed79533781553490b039"
+    },
+    {
+      "seq": 30,
+      "elapsed_ms": 11077,
+      "phase": "complete"
+    },
+    {
+      "seq": 31,
+      "elapsed_ms": 13867,
+      "phase": "cleanup",
+      "hosts": {
+        "east": "absent",
+        "west": "absent"
+      }
+    }
+  ],
+  "datagrams": 525,
+  "dropped": 7,
+  "ready": true,
+  "passed": true,
+  "phase": "cleanup",
+  "destination": "CABTRAGHZGTBAgnSm21NckykeM9NX2vdJoR9XGyt9VZ7",
+  "cleanup": {
+    "east": "absent",
+    "west": "absent"
+  },
+  "duration_ms": 13867
+}

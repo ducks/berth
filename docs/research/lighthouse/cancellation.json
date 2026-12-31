@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "protocol": 1,
+  "scenario": "placeville/flood-1",
+  "placement": {
+    "1": "east",
+    "2": "east",
+    "4": "east",
+    "3": "west"
+  },
+  "timeout_seconds": 150,
+  "delay_ms": 2,
+  "partition_ms": 3500,
+  "runtime": {
+    "freenet": "09d0cd66692a5fb5cfcd09938892cc563fb027594bfba570b1538b5a4e365a51",
+    "fdev": "d26a74a3e2b9134deb66e37de559be9fe84a2f8f857f5ce412c7c7be90706dbc"
+  },
+  "berth": "20261227.0.0",
+  "wasm_sha256": "0821dbd5cb49305e0ea5cb6c46277885d7d6211d50a68e8a5881e201474ef493",
+  "events": [
+    {
+      "seq": 1,
+      "elapsed_ms": 1,
+      "phase": "preflight",
+      "host": "east"
+    },
+    {
+      "seq": 2,
+      "elapsed_ms": 1831,
+      "phase": "preflight",
+      "host": "west"
+    },
+    {
+      "seq": 3,
+      "elapsed_ms": 3689,
+      "phase": "isolation",
+      "host": "east"
+    },
+    {
+      "seq": 4,
+      "elapsed_ms": 6571,
+      "phase": "isolation",
+      "host": "west"
+    },
+    {
+      "seq": 5,
+      "elapsed_ms": 9807,
+      "phase": "launch",
+      "node": 1
+    },
+    {
+      "seq": 6,
+      "elapsed_ms": 9822,
+      "phase": "readiness",
+      "nodes": [
+        1
+      ]
+    },
+    {
+      "seq": 7,
+      "elapsed_ms": 10240,
+      "phase": "gateway ready",
+      "edges": [],
+      "nodes": [
+        1
+      ]
+    },
+    {
+      "seq": 8,
+      "elapsed_ms": 10240,
+      "phase": "launch",
+      "node": 3
+    },
+    {
+      "seq": 9,
+      "elapsed_ms": 10252,
+      "phase": "readiness",
+      "nodes": [
+        1,
+        3
+      ]
+    },
+    {
+      "seq": 10,
+      "elapsed_ms": 10864,
+      "phase": "connected",
+      "edges": [
+        [
+          1,
+          3
+        ]
+      ],
+      "nodes": [
+        1,
+        3
+      ]
+    },
+    {
+      "seq": 11,
+      "elapsed_ms": 10864,
+      "phase": "launch",
+      "node": 2
+    },
+    {
+      "seq": 12,
+      "elapsed_ms": 10870,
+      "phase": "readiness",
+      "nodes": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "seq": 13,
+      "elapsed_ms": 11626,
+      "phase": "connected",
+      "edges": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "nodes": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "seq": 14,
+      "elapsed_ms": 11626,
+      "phase": "publish",
+      "node": 2
+    },
+    {
+      "seq": 15,
+      "elapsed_ms": 21883,
+      "phase": "cleanup",
+      "hosts": {
+        "east": "absent",
+        "west": "absent"
+      }
+    }
+  ],
+  "datagrams": 293,
+  "dropped": 0,
+  "ready": true,
+  "passed": false,
+  "phase": "cleanup",
+  "failure_phase": "publish",
+  "failure": "cancelled",
+  "cleanup": {
+    "east": "absent",
+    "west": "absent"
+  },
+  "duration_ms": 21883
+}

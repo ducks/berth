@@ -9,6 +9,10 @@ without joining the public network.
 Run trusted tools inside the network with `berth exec`, inspect the peer
 graph and forward local development services. See https://berth.getmoist.dev/docs/ for the released workflow.
 
+## Two Linux machines · checkout
+
+Use [Lighthouse](docs/lighthouse.md) to verify a Placeville bridge update across two private SSH workers. Try `make test-lighthouse` with two disposable KVM guests.
+
 ## Measure a private network · 20261227.0.0
 
 From the checkout, run `nix develop`, then `berth compat` to check the bundled tools with three and five peers. To time a workload, run

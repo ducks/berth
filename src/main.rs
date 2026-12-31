@@ -79,6 +79,12 @@ impl From<Injection> for berth::fault::Fault {
 }
 #[derive(Subcommand)]
 enum Cmd {
+    /// Run the opt-in two-host Placeville exercise (plan, run, status, down)
+    #[command(disable_help_flag = true)]
+    Lighthouse {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
     /// Measure fresh private networks with an optional scenario
     Bench {
         /// Scenario TOML. Defaults to connectivity, restart node 2 and reconnect
@@ -400,6 +406,7 @@ fn run(cli: Cli) -> Result<()> {
     let cwd = env::current_dir()?;
     let json = cli.json;
     match cli.command {
+        Cmd::Lighthouse { args } => return lighthouse(args),
         Cmd::Bench {
             scenario,
             runs,
@@ -750,6 +757,18 @@ fn run(cli: Cli) -> Result<()> {
     };
     print_status(status, json)
 }
+fn lighthouse(args: Vec<String>) -> Result<()> {
+    use std::os::unix::process::CommandExt;
+    let error = std::process::Command::new("python3")
+        .args(["-I", "-c", include_str!("runtime/lighthouse.py")])
+        .arg(env::current_exe()?)
+        .arg(env!("CARGO_PKG_VERSION"))
+        .arg(include_str!("../ci/baseline.json"))
+        .arg(include_str!("../examples/lighthouse/bulletin.json"))
+        .args(args)
+        .exec();
+    Err(error).context("lighthouse requires Python 3.11+")
+}
 fn entry() -> Result<()> {
     // SAFETY: close_range with CLOEXEC only marks inherited descriptors for
     // closure on exec. It takes three integer arguments and closes no Rust FDs.
@@ -767,6 +786,8 @@ fn entry() -> Result<()> {
         std::io::Error::last_os_error()
     );
     match env::args_os().nth(1).as_deref().and_then(|s| s.to_str()) {
+        Some("__lighthouse") => lighthouse(vec!["worker".into()]),
+        Some("__island") => runtime::lighthouse::island(),
         Some("__supervise") => runtime::worker(false),
         Some("__probe") => runtime::worker(true),
         _ => run(Cli::parse()),

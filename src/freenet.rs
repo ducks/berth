@@ -141,6 +141,9 @@ pub struct Observation {
 }
 impl Node {
     pub fn launch(index: u8) -> Result<Self> {
+        Self::launch_at(index, None)
+    }
+    pub(crate) fn launch_at(index: u8, bootstrap: Option<&str>) -> Result<Self> {
         state::private_dir(std::path::Path::new(NODES))?;
         let base = home(index);
         state::check_tree(&base)?;
@@ -190,7 +193,14 @@ impl Node {
         if index == 1 {
             cmd.arg("--is-gateway");
         } else {
-            cmd.arg("--gateway").arg(gateway()?);
+            let address = match bootstrap {
+                Some(key) => {
+                    ensure!(hex::decode(key)?.len() == 32, "invalid gateway");
+                    format!("127.0.0.1:{},{}", udp(1), key)
+                }
+                None => gateway()?,
+            };
+            cmd.arg("--gateway").arg(address);
         }
         let out = fs::File::create(base.join("startup.log"))?;
         let child = cmd
